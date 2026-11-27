@@ -200,6 +200,8 @@ func _apply_swing() -> void:
 			var landed: bool = e.take_hit(dmg, facing, combo == 3)
 			if landed:
 				Game.add_hype(2 if combo == 3 and Game.ally_effect("finisher_hype") else 1)
+				if Game.equipped.get("weapon", "") == "fire_extinguisher":
+					Fx.burst(e.center(), [Px.C.white, Px.C.mist], 8, null, 0, 60.0)
 	if room and room.hit_prop(center() + facing * 12.0):
 		Fx.burst(center() + facing * 14.0, [Px.C.gold], 6, self, 5)
 

@@ -105,6 +105,42 @@ func _process(_d: float) -> bool:
 	detained[0] = false
 	G.hurt(10.0)
 	check(G.sdc == 3 and not detained[0], "hits after expulsion add no 4th warning")
+	# Items, skills and the Badmosi meter.
+	G.new_run()
+	G.character = "betala"
+	var base_dmg: float = G.player_dmg_mult()
+	G.bp = 100
+	check(G.buy("steel_ruler") != "" and G.bp == 100 and not G.owns("steel_ruler"), "a weapon you can't afford is not bought")
+	G.bp = Items.get_item("steel_ruler").price
+	check(G.buy("steel_ruler") == "" and G.bp == 0 and G.equipped.get("weapon") == "steel_ruler", "buying a weapon pays for it and equips it")
+	check(is_equal_approx(G.player_dmg_mult(), base_dmg * 1.1), "the steel ruler adds 10% fight damage")
+	check(G.buy("steel_ruler") != "", "a weapon is bought only once")
+	G.unequip("weapon")
+	check(is_equal_approx(G.player_dmg_mult(), base_dmg), "unequipping removes the bonus")
+	G.inventory["fire_extinguisher"] = 1
+	G.equip("fire_extinguisher")
+	check(G.stat("admin_dmg") >= 1.0 and G.stat("knockback") > 0.0, "the extinguisher hits the Admin harder and shoves further")
+	G.bp = 1000
+	G.attendance = 50.0
+	check(G.buy("chai") == "" and is_equal_approx(G.attendance, 70.0) and not G.owns("chai"), "food from the registry is eaten at once")
+	var spd: float = G.speed_mult()
+	G.bp = 10000
+	check(G.buy_skill("hustle") == "" and G.skill_rank("hustle") == 1, "a skill rank can be bought")
+	check(is_equal_approx(G.speed_mult(), spd + 0.05), "Hustle rank 1 adds 5% move speed")
+	G.buy_skill("hustle")
+	G.buy_skill("hustle")
+	check(G.skill_rank("hustle") == 3 and G.next_skill_cost("hustle") == -1 and G.buy_skill("hustle") != "", "a skill stops at max rank")
+	check(is_equal_approx(G.speed_mult(), spd + 0.15), "Hustle rank 3 adds 15% move speed")
+	G.shift_meter("fun", 500)
+	check(G.meter.fun == 100, "a meter part stops at 100")
+	G.shift_meter("good", -500)
+	check(G.meter.good == 0, "a meter part stops at 0")
+	check(G.badmosi() == roundi((0 + 50 + 100) / 3.0), "the Badmosi meter is the average of its parts")
+	for sid in Skills.ORDER:
+		var sk: Dictionary = Skills.get_skill(sid)
+		check(sk.cost.size() == sk.max and Roster.PERK_NAMES.has(sk.effect), sid + " has a cost per rank and a real stat")
+	for iid in Items.DATA:
+		check(Items.get_item(iid).has_all(["name", "kind", "price", "shop", "desc", "effect", "sprite"]), iid + " has every item field")
 	# SEM UP and specials.
 	G.new_run()
 	check(G.unlocked_specials().size() == 1, "only Downscale at the start")

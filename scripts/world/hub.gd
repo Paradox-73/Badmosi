@@ -113,36 +113,27 @@ const ANNA_LINES := [
 	"ADMIN CAME HERE ONCE. PAID BY FORM.", "SAMBAR REFILL IS FREE.", "EAT. THEN FIGHT.",
 	"FILTER COFFEE: BEST HYPE.",
 ]
-const MENU := [
-	{"name": "CHAI", "price": 30, "desc": "+20% ATTENDANCE"},
-	{"name": "VEG PUFF", "price": 60, "desc": "+40% ATTENDANCE"},
-	{"name": "MASALA DOSA", "price": 120, "desc": "FULL ATTENDANCE"},
-	{"name": "FILTER COFFEE", "price": 80, "desc": "FULL HYPE"},
-]
 const RIDER := {"hair": "ink", "skin": "skin2", "cloth": "red", "shade": "maroon", "accent": "gold", "pants": "ink", "hat": "cap"}
 const JUICY_RIDER := {"hair": "ink", "skin": "skin3", "cloth": "orange", "shade": "brown", "accent": "lime", "pants": "navy", "hat": "cap"}
-const ORDER_WAIT := 20.0   # seconds of campus time before the rider leaves the gate
 ## Food stops by map character, plus the phone ("P"), which orders food to wherever you are.
+## Each sells the Items registry entries for its "shop".
 const SHOPS := {
-	"$": {"title": "BHASKARA CANTEEN - OPEN TILL 2 AM", "who": "ANNA", "lines": ANNA_LINES, "menu": MENU,
+	"$": {"title": "BHASKARA CANTEEN - OPEN TILL 2 AM", "who": "ANNA", "lines": ANNA_LINES, "shop": "bhaskara",
 		"look": {"hair": "ink", "skin": "skin3", "cloth": "white", "shade": "mist", "accent": "orange", "pants": "brown"}},
 	"c": {"title": "COFFEE COVE", "who": "BARISTA",
 		"look": {"hair": "brown", "skin": "skin1", "cloth": "brown", "shade": "dark", "accent": "white", "pants": "ink"},
 		"lines": ["COLD COFFEE MAKES YOU FAST. ALLEGEDLY.", "FOAM ART TODAY: A PIXEL HEART.", "BROWNIE IS WARM. BROWNIE IS LIFE.",
 			"SAME BEANS IN BOTH BLOCKS. DON'T TELL.", "RUSH HOUR IS WHEN CLASS ENDS."],
-		"menu": [{"name": "COLD COFFEE", "price": 60, "desc": "+25% SPEED, NEXT CLUB"},
-			{"name": "CAPPUCCINO", "price": 70, "desc": "-25% ATT. LOSS, NEXT CLUB"},
-			{"name": "BROWNIE", "price": 40, "desc": "+30% ATTENDANCE"}]},
+		"shop": "coffee_cove"},
 	"X": {"title": "HAIR CUTTING SALOON", "who": "BARBER",
 		"look": {"hair": "grey", "skin": "skin3", "cloth": "white", "shade": "mist", "accent": "red", "pants": "ink"},
 		"lines": ["THE BETALA CUT. MADE FAMOUS ON THIS CHAIR.", "SIT. NO MIRROR UNTIL I SAY.", "SHORTER? SHORTER. SHORTER.",
 			"WIND RESISTANCE: ZERO.", "HE CAME IN FOR A TRIM. HE LEFT A LEGEND."],
-		"menu": [{"name": "BETALA CUT", "price": 50, "desc": "BALD: +25% SPEED, +3 HYPE, 2 CLUBS"}]},
+		"shop": "barber"},
 	"P": {"title": "PHONE - FOOD DELIVERY", "who": "PHONE", "look": RIDER,
 		"lines": ["RIDER IS 2 MINS AWAY. HAS BEEN FOR 20 MINS.", "DELIVERY TO YOUR LIVE LOCATION. DON'T RUN.",
 			"EXTRA CHEESE IS NOT OPTIONAL.", "JUICE: FRESH. MOSTLY.", "RATE YOUR LAST ORDER: * * * * *"],
-		"menu": [{"name": "TRUFFLES", "price": 150, "desc": "BURGER: FULL ATT., +25% DMG"},
-			{"name": "JUICY", "price": 40, "desc": "JUICE: +30% ATT. (RISKY)"}]},
+		"shop": "phone"},
 }
 
 var player: Player
@@ -531,9 +522,9 @@ func _open_shop(k: String) -> void:
 	bg.shop = shop
 	bg.note = "%s IS ON ITS WAY." % Game.order_item if k == "P" and Game.truffles_t >= 0.0 else shop.lines.pick_random()
 	var items := []
-	for it in shop.menu:
-		var item: Dictionary = it
-		items.append({"text": "%-14s %4d BP  %s" % [item.name, item.price, item.desc], "on": func(): _buy(item, bg)})
+	for id in Items.in_shop(shop.shop):
+		var item := Items.get_item(id)
+		items.append({"text": "%-14s %4d BP  %s" % [item.name, item.price, item.desc], "on": func(): _buy(id, bg)})
 	items.append({"text": "LEAVE", "on": _close_overlay})
 	var m := MenuList.new(items, 330)
 	m.title = shop.title
@@ -545,36 +536,16 @@ func _open_shop(k: String) -> void:
 	overlay = bg
 
 
-func _buy(item: Dictionary, bg: BoardBg) -> void:
-	if Game.bp < int(item.price):
-		bg.note = "NOT ENOUGH BADMOSI POINTS, FRESHER."
+func _buy(id: String, bg: BoardBg) -> void:
+	var why := Game.buy(id)
+	if why != "":
+		bg.note = why
 		Audio.play("wrong", 0.0)
 		return
-	match item.name:
-		"CHAI": Game.heal(20)
-		"VEG PUFF": Game.heal(40)
-		"MASALA DOSA": Game.heal(100)
-		"FILTER COFFEE": Game.add_hype(10)
-		"COLD COFFEE": Game.add_buff("speed")
-		"CAPPUCCINO": Game.add_buff("guard")
-		"BROWNIE": Game.heal(30)
-		"BETALA CUT":
-			# Betala already went bald here once: for him the cut lasts the whole run.
-			Game.add_buff("speed", 99 if Game.character == "betala" else 2)
-			Game.add_hype(3)
-		"TRUFFLES", "JUICY":
-			if Game.truffles_t >= 0.0:
-				bg.note = "ONE ORDER AT A TIME. %s IS ON ITS WAY." % Game.order_item
-				Audio.play("wrong", 0.0)
-				return
-			Game.truffles_t = ORDER_WAIT
-			Game.order_item = item.name
-	Game.add_bp(-int(item.price))
 	Audio.play("buy", 0.0)
 	bg.note = bg.shop.lines.pick_random()
-	if item.name in ["TRUFFLES", "JUICY"]:
-		bg.note = "ORDER PLACED. THE RIDER LEAVES THE GATE IN %d S." % int(ORDER_WAIT)
-	Game.save_run()
+	if Items.get_item(id).effect.get("order", false):
+		bg.note = "ORDER PLACED. THE RIDER LEAVES THE GATE IN %d S." % int(Game.ORDER_WAIT)
 
 
 ## The delivery rider walks from the main gate to the player, one tile at a time.

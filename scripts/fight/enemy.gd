@@ -221,12 +221,12 @@ func take_hit(dmg: float, dir: Vector2, finisher: bool) -> bool:
 		return true
 	hp -= dmg
 	if finisher:
-		knock = dir * 260.0
+		knock = dir * 260.0 * (1.0 + Game.stat("knockback"))
 		Fx.shake(2, 0.12)
 		var d: Dictionary = Clubs.get_club(club)
 		Fx.word(d.words.pick_random(), center() + Vector2(0, -18), Px.C.gold)
 	else:
-		knock = dir * 90.0
+		knock = dir * 90.0 * (1.0 + Game.stat("knockback"))
 	if hp <= 0.0:
 		die()
 	elif arch != "senior" or finisher:
