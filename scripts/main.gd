@@ -19,7 +19,10 @@ const SCREENS := {
 	"calibrate": "res://scripts/ui/calibrate.gd",
 	"how_to_play": "res://scripts/ui/how_to_play.gd",
 	"slots": "res://scripts/ui/save_slots.gd",
+	"loading": "res://scripts/ui/loading.gd",
 }
+## Big screen changes go through the loading screen and its tip first.
+const LOADS_BEFORE := ["hub", "club", "opening", "ending"]
 
 var world: Node2D
 var fx_layer: Node2D
@@ -107,7 +110,10 @@ func _ready() -> void:
 			args["fight"] = true
 		if a.begins_with("--char="):
 			Game.character = a.substr(7)
-	_swap(first, args)
+	if first == "title" and not _headless():
+		_swap("loading", {"next": "title"})
+	else:
+		_swap(first, args)
 
 
 func _overlay_rect(sh: Shader) -> ColorRect:
@@ -123,7 +129,15 @@ func _overlay_rect(sh: Shader) -> ColorRect:
 func change(name: String, args := {}) -> void:
 	if _busy:
 		return
+	if name in LOADS_BEFORE and not _headless():
+		args = {"next": name, "args": args}
+		name = "loading"
 	mosaic_transition(func(): _swap(name, args))
+
+
+## The headless checks step through screens frame by frame, so they skip the loading screen.
+func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"
 
 
 func _swap(name: String, args: Dictionary) -> void:

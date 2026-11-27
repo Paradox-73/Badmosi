@@ -1,0 +1,78 @@
+# Loading screen tips. One tip per line, at most two lines on screen
+# (tools/test_mobile.gd checks the width). Lines starting with # are skipped.
+# Gameplay
+Attendance is your only health. Every mistake and every hit costs some.
+Hit 0% Attendance and the SDC hands you a warning. Attendance refills to 50%.
+The third SDC warning is an email to your parents. Run over. Bas.
+Badmosi Points are money. Chai is 75 BP. The fire extinguisher is 3000 BP.
+The fire extinguisher at the Bhaskara canteen hits the Admin twice as hard.
+Saving for the extinguisher? Five or six clubs of BP and you are there.
+Hate a minigame? Hold F for one second. The table flips, the club fights you.
+Flipping the table still frees the club. 8-Bit just writes a ruder headline.
+Every new club card is a SEM UP: more fight damage, smaller Attendance losses.
+Every three club cards unlock a new fight special. Press I to switch it.
+Landed hits fill your hype. Specials spend it.
+Dash has a moment of safety. Dash through the attack, not away from it.
+Free all thirteen main clubs and the SAC room opens in the MPH.
+Side clubs are optional, but every one you free becomes an ally with a perk.
+The order you free clubs in changes the run. Allies stack.
+DebSoc, once freed, argues every fine down by half. Objection sustained.
+Parvaaz, once freed, clears one SDC warning. Drama has its uses.
+Food Committee, once freed, gives back Attendance after every club you free.
+Security guards patrol the paths like Pac-Man ghosts. Stay off their line.
+Caught by a guard: a loitering fine and a walk back to the main gate.
+On 8-BIT difficulty the guards carry torches. Mind the cone.
+Run the whole jogging track back to the main gate for a lap: +90 BP and hype.
+Press I on campus for the map: you, the guards and every door.
+Press L on campus for your phone. Truffles or Juicy, delivered to wherever you are.
+A Truffles burger is a full heal and more fight damage. Worth the wait.
+Juicy is cheap. Juicy is fast. Juicy is sometimes pet kharab.
+Coffee Cove: cold coffee for speed, cappuccino for armour, brownies to heal.
+Food buffs last until the end of your next club. Eat before, not after.
+Nap on the bed in V121 for full Attendance, once per club you beat.
+The photo on the wall of V121 replays the flashback. Nostalgia is free.
+Campus cats wander the lawns. Walk into one to pet it. Some are rare.
+The BETALA CUT at the barber: +25% speed and +3 hype for two clubs.
+Skills cost BP and have three ranks. A cheap rank one beats an empty wallet.
+Chests on campus hold loot. Open every one you find.
+Dialogue choices move your Badmosi meter: GOOD, HELPFUL and FUN.
+A high Badmosi meter lowers prices, brings allies running and opens quests.
+There is never a yes or no answer. Pick the line that sounds like you.
+The pause menu has assists: invincible, double damage, skip club. No penalty.
+The music speeds up when you are in trouble. Listen to it.
+Sachan's Dhairya meter drains with every hit. At zero: six seconds of rage.
+Bhavya checks his phone mid-fight. Nobody knows who he is texting.
+Sodhi's special is a cartwheel. It is exactly as effective as it sounds.
+Nirbhay's special is a black hole. Do not ask where the enemies go.
+Mittal's quirk is BACKOUT. Kunal ka backout is a campus tradition.
+Gathik's quirk is SLOWMO. Time slows down. The SAC does not notice.
+Rhythm games feel late? Run RHYTHM CALIBRATION from the main menu.
+The Codex on the main menu fills up as you free clubs and meet people.
+Read the circulars pinned on campus. The Admin cannot help writing them down.
+# Campus jokes
+Bhaskara canteen at 2 AM is the real student body council.
+Maggi at 2 AM counts as a balanced diet if you add chai.
+The lift falling is not sabotage. The lift falling is a lifestyle.
+Wifi out again. Somewhere in Ramanujan a Valorant match just ended in tears.
+Poker night in V121 is strictly for card practice. Nobody bets real BP. Mostly.
+Smoke break is just standing outside Aryabhatta looking dramatic. Ask anyone.
+Proxy attendance is gone. Now you actually have to show up. Tragic.
+Hosur Road traffic is the final boss nobody can beat.
+Kal se pakka padhai. Aaj thodi si badmosi.
+Assignment due at 11:59 PM. Submitted at 11:59:58 PM. Badmosi, professionally done.
+Brownies from Coffee Cove are only brownies. The rumours are just rumours.
+The fountain on the lawn has heard every placement-season breakdown.
+Bhai, ek chai aur. Last one. Promise. (It is never the last one.)
+The 8 AM class exists only so the 2 AM canteen feels earned.
+Mess food is a minigame. Nobody has ever won it.
+Placement season: everyone is a chill guy until the first OA.
+# Lore
+The Admin's first circular banned chai after 10 PM. Nobody listened. That was the mistake.
+Circular No. 404: FUN IS PENDING APPROVAL. It has been pending ever since.
+The SAC used to plan fests. Now they carry clipboards and lanyards.
+Room V121 in Visvesvaraya was the Badmosi gang's room. The bed has seen things.
+Corner House is where every victory ends. Death by Chocolate, one per gang member.
+The barber by the jogging track gave Betala his bald cut. Betala asked for a trim.
+Bhaskara at 2 AM is the only place on campus the Admin never managed to close.
+The Admin is not a person. The Admin is an office with a stamp and a frosted window.
+Every club was brainwashed with the same circular, read out over the PA at 8 AM.
