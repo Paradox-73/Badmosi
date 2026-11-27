@@ -55,7 +55,7 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 
 Play in the browser: https://paradox-73.github.io/Badmosi/ (rebuilt on every push to `main`).
 
-Pick a character, then walk the campus. It follows the campus Keep Fit board: the main gate beside the football and cricket ground, the fountain lawn, Aryabhatta, the Visvesvaraya and Lilavati hostels with the koi pond between them, the basketball and volleyball/tennis courts, Ramanujan with the Thinker's statue facing the ground, and the MPH and Bhaskara block around one courtyard. The orange jogging track is the board's 1 km loop. Walk into a door to see the clubs inside; each board lists the MAIN clubs (needed for the SAC) before the SIDE clubs (optional, each frees an ally). Beat a club's game to free it and get its card. Free all thirteen to open the SAC room in the MPH; beat the SAC to open the Admin's office at Aryabhatta reception.
+Pick a character, then walk the campus. It follows the campus Keep Fit board: the main gate beside the football and cricket ground, the fountain lawn, Aryabhatta, the Visvesvaraya and Lilavati hostels with the big tree on the lawn between them, the basketball and volleyball/tennis courts, Ramanujan with the Thinker's statue facing the ground, and the MPH and Bhaskara block around one courtyard. The orange jogging track is the board's 1 km loop. At its corner below Visvesvaraya is the barber who gave Betala his bald cut: the BETALA CUT is +25% speed and +3 hype for two clubs (Betala keeps it all run). Walk into a door to see the clubs inside; each board lists the MAIN clubs (needed for the SAC) before the SIDE clubs (optional, each frees an ally). Beat a club's game to free it and get its card. Free all thirteen to open the SAC room in the MPH; beat the SAC to open the Admin's office at Aryabhatta reception.
 
 College life is the rule set:
 - **Attendance** is your health. Every minigame mistake and every hit costs some. At 0% you are **DETAINED**, and the Admin emails your parents.
@@ -68,7 +68,7 @@ On campus:
 - **Security guards** patrol the paths like Pac-Man ghosts. Get spotted on a path and they chase you. Caught means a loitering fine and a walk back to the gate.
 - **Coffee Cove** (Aryabhatta and Ramanujan): cold coffee for speed, cappuccino for smaller Attendance losses, brownies to heal. Food buffs last until the end of your next club.
 - **Your phone** (L, or Y on a pad): order Truffles or Juicy. A rider leaves the main gate 20 seconds later and walks to wherever you are. A Truffles burger is a full heal and more fight damage. Juicy is cheap and heals a little; sometimes it ends in *pet kharab*: slower, with washroom breaks.
-- **The jogging track** has the board's 16 numbered posts. Touch all of them and get back to post 1 for a lap: +25 px and hype. The HUD shows how far you have walked.
+- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +25 px and hype. The HUD shows how far you have walked.
 - **Campus cats** wander the lawns. Walk into one to pet it. Some are rare; the report card counts how many kinds you found.
 - **Visvesvaraya V121** was Badmosi's room. Nap on the bed for full Attendance (once per club beaten), or look at the photo on the wall to replay the flashback.
 - On **8-BIT** difficulty the guards carry torches: they see a cone ahead of them, off the paths too, and the cone is drawn on the ground.

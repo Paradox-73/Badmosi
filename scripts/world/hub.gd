@@ -7,7 +7,7 @@ var pausable := true
 ## One character per 16 px tile. x wall, @ main gate, j jogging track,
 ## p walkway, . paving, g grass, T tree, h hedge, F fountain, f football ground,
 ## k basketball, v volleyball/tennis, A R H B buildings, V I hostels, $ canteen,
-## c Coffee Cove, o koi pond, O waterfall, U the big tree, W room V121,
+## c Coffee Cove, O photo spot by the big tree U, X barber, W room V121,
 ## ? door sign, n Aikyam volunteer. Doors are in BUILDINGS and FLAVOUR.
 ## Laid out after the campus Keep Fit board: the jogging track is its 1 km loop.
 const MAP := [
@@ -29,14 +29,14 @@ const MAP := [
 	"xgj.VVVVV.ggAAAAAAAA1AAAAAAAAAAcAAAAAAApj.RRRRRRRRRRRRR.jggx",
 	"xgj.VVVVV.gpppppppppppppppppppppppppppppj.RRRRRRRRRRRRR.jggx",
 	"xgj.VVVVW.pppppppppppppppppppppjjjjjjjjgj.RRRRRRRRRRRRR.jggx",
-	"xgj.VVVVV.pgTgggggOooooooooUUTgjkkkkkkkgj.cRRRRRRRRRRRR.jggx",
-	"xgj.VVVVV.pgggTgggOooooooooUUggjKkkkkkkgj.RRRRRRRRRRRRb.jggx",
+	"xgj.VVVVV.pgTgggggggggTgggOUUTgjkkkkkkkgj.cRRRRRRRRRRRR.jggx",
+	"xgj.VVVVV.pgggTggggTgggggggUUggjKkkkkkkgj.RRRRRRRRRRRRb.jggx",
 	"xgj.VVVVV.pppppppppppppppppppppjkkkkkkkgj.RRRRRRRRRRRRR.jggx",
 	"xgjgIIIIIIIIIIIILIIIIIIIIIIIgggjkkkkkkkgj.RRRRRRRRRRRRR.jggx",
 	"xgjgIIIIIIIIIIIIIIIIIIIIIIIIgggjvvvvvvvgj.RRRRRRRRRRRRR.jggx",
 	"xgjgIIIIIIIIIIIIIIIIIIIIIIIIgggjYvvvvvvgj.RRRRRRRRRRRRR.jggx",
 	"xgjjjjjjjjjjjjjjgggggggggggggggjvvvvvvvgj.RRRRRR0RRRRRR.jggx",
-	"xggzggggzggggzgj...............jvvvvvvvgj...............jggx",
+	"xggzXgggzggggzgj...............jvvvvvvvgj...............jggx",
 	"xgggqqqqqqqqqggj...............j.......gjjjjjjjjjjjjjjjjjggx",
 	"xgggqqqqqqqqqggj........T......j...?...g........gggggggggggx",
 	"xgggqqqqqqqqqggj...............j.......g........gggg?ggggggx",
@@ -68,7 +68,7 @@ const BUILDINGS := {
 	"8": {"name": "MPH IMPULSE & VINCI ROOM", "clubs": ["impulse", "vinci"]},
 	"9": {"name": "MPH SYMPHONY ROOM", "clubs": ["symphony", "synergy"]},
 	"M": {"name": "BHASKARA MESS", "clubs": ["food", "aikyam", "prayas"]},
-	"O": {"name": "KOI POND WATERFALL", "clubs": ["chhaya"]},
+	"O": {"name": "BIG TREE PHOTO SPOT", "clubs": ["chhaya"]},
 	"K": {"name": "BASKETBALL COURT", "clubs": ["basketball"]},
 	"Y": {"name": "VOLLEYBALL & TENNIS COURT", "clubs": ["volleyball", "tennis"]},
 }
@@ -104,7 +104,7 @@ const LABELS := [
 	["FOOTBALL & CRICKET", 50.0, 3.0], ["BASKETBALL", 35.5, 18.1], ["VOLLEY/TENNIS", 35.5, 24.6],
 	["MAIN GATE", 44.5, 0.25], ["START HERE", 33.0, 2.1], ["CANTEEN", 36.5, 37.1], ["MESS", 37.5, 32.6],
 	["COFFEE COVE", 31.5, 16.6], ["COFFEE COVE", 42.0, 17.1], ["SHAPE UP GYM", 23.5, 35.6], ["AUDITORIUM", 48.5, 23.1],
-	["KOI POND", 22.5, 16.6], ["V121", 9.0, 16.4], ["SPORTS", 41.5, 5.0],
+	["V121", 9.0, 16.4], ["SPORTS", 41.5, 5.0],
 	["THROWBALL", 8.5, 25.2], ["TUCK SHOP", 40.5, 33.1], ["HEALTH CENTRE", 39.0, 35.3], ["PANINI BRIDGE", 3.5, 6.0],
 ]
 const ANNA_LINES := [
@@ -134,6 +134,11 @@ const SHOPS := {
 		"menu": [{"name": "COLD COFFEE", "price": 60, "desc": "+25% SPEED, NEXT CLUB"},
 			{"name": "CAPPUCCINO", "price": 70, "desc": "-25% ATT. LOSS, NEXT CLUB"},
 			{"name": "BROWNIE", "price": 40, "desc": "+30% ATTENDANCE"}]},
+	"X": {"title": "HAIR CUTTING SALOON", "who": "BARBER",
+		"look": {"hair": "grey", "skin": "skin3", "cloth": "white", "shade": "mist", "accent": "red", "pants": "ink"},
+		"lines": ["THE BETALA CUT. MADE FAMOUS ON THIS CHAIR.", "SIT. NO MIRROR UNTIL I SAY.", "SHORTER? SHORTER. SHORTER.",
+			"WIND RESISTANCE: ZERO.", "HE CAME IN FOR A TRIM. HE LEFT A LEGEND."],
+		"menu": [{"name": "BETALA CUT", "price": 50, "desc": "BALD: +25% SPEED, +3 HYPE, 2 CLUBS"}]},
 	"P": {"title": "PHONE - FOOD DELIVERY", "who": "PHONE", "look": RIDER,
 		"lines": ["RIDER IS 2 MINS AWAY. HAS BEEN FOR 20 MINS.", "DELIVERY TO YOUR LIVE LOCATION. DON'T RUN.",
 			"EXTRA CHEESE IS NOT OPTIONAL.", "JUICE: FRESH. MOSTLY.", "RATE YOUR LAST ORDER: * * * * *"],
@@ -560,6 +565,10 @@ func _buy(item: Dictionary, bg: BoardBg) -> void:
 		"COLD COFFEE": Game.add_buff("speed")
 		"CAPPUCCINO": Game.add_buff("guard")
 		"BROWNIE": Game.heal(30)
+		"BETALA CUT":
+			# Betala already went bald here once: for him the cut lasts the whole run.
+			Game.add_buff("speed", 99 if Game.character == "betala" else 2)
+			Game.add_hype(3)
 		"TRUFFLES", "JUICY":
 			if Game.truffles_t >= 0.0:
 				bg.note = "ONE ORDER AT A TIME. %s IS ON ITS WAY." % Game.order_item
@@ -683,19 +692,18 @@ func _bake() -> ImageTexture:
 					im.fill_rect(Rect2i(p + Vector2i(3, 1), Vector2i(10, 15)), Px.C.red)
 					im.fill_rect(Rect2i(p + Vector2i(5, 3), Vector2i(4, 8)), Px.C.cyan)
 					im.fill_rect(Rect2i(p + Vector2i(10, 4), Vector2i(1, 3)), Px.C.gold)
-				"o":
-					im.fill_rect(Rect2i(p, Vector2i(16, 16)), Px.C.blue.darkened(0.2))
-					for q in [Vector2i(2, 3), Vector2i(9, 7), Vector2i(5, 12), Vector2i(12, 13)]:
-						im.fill_rect(Rect2i(p + q, Vector2i(3, 1)), Px.C.blue.lightened(0.25))
-					if room.at(Vector2i(x, y - 1)) != "o":
-						im.fill_rect(Rect2i(p, Vector2i(16, 2)), Px.C.grey)
-					if room.at(Vector2i(x, y + 1)) != "o":
-						im.fill_rect(Rect2i(p + Vector2i(0, 14), Vector2i(16, 2)), Px.C.grey)
-				"O":
-					im.fill_rect(Rect2i(p + Vector2i(1, 0), Vector2i(14, 16)), Px.C.grey.darkened(0.25))
-					for q in [Vector2i(2, 2), Vector2i(8, 5), Vector2i(3, 10), Vector2i(10, 12)]:
-						im.fill_rect(Rect2i(p + q, Vector2i(4, 3)), Px.C.grey)
-					im.fill_rect(Rect2i(p + Vector2i(12, 0), Vector2i(4, 16)), Px.C.cyan.lerp(Px.C.white, 0.3))
+				"O":   # camera on a tripod
+					im.fill_rect(Rect2i(p + Vector2i(8, 8), Vector2i(1, 7)), Px.C.grey.darkened(0.3))
+					im.fill_rect(Rect2i(p + Vector2i(5, 14), Vector2i(7, 1)), Px.C.grey.darkened(0.3))
+					im.fill_rect(Rect2i(p + Vector2i(4, 3), Vector2i(9, 6)), Px.C.dark)
+					im.fill_rect(Rect2i(p + Vector2i(7, 4), Vector2i(4, 4)), Px.C.steel)
+					im.fill_rect(Rect2i(p + Vector2i(8, 5), Vector2i(2, 2)), Px.C.cyan)
+				"X":   # barber's pole
+					im.fill_rect(Rect2i(p + Vector2i(6, 1), Vector2i(4, 14)), Px.C.white)
+					for i in range(1, 15, 4):
+						im.fill_rect(Rect2i(p + Vector2i(6, i), Vector2i(4, 2)), Px.C.red)
+					im.fill_rect(Rect2i(p + Vector2i(5, 0), Vector2i(6, 1)), Px.C.gold)
+					im.fill_rect(Rect2i(p + Vector2i(5, 15), Vector2i(6, 1)), Px.C.gold)
 				"W":
 					im.blit_rect(Px.tile_tex("door", {"wall": wc}).get_image(), full, p)
 				"z":
@@ -725,16 +733,12 @@ func _bake() -> ImageTexture:
 	_court(im, _box("k"), Color("2f5fae"), false)
 	_court(im, _box("v"), Color("27509a"), true)
 	_court(im, _box("q"), Px.C.sand.darkened(0.2), true)
-	# Stepping-stone slabs across the lawn to the waterfall.
-	for q in [Vector2i(13, 18), Vector2i(15, 18), Vector2i(16, 19), Vector2i(17, 18)]:
-		im.fill_rect(Rect2i(q * 16 + Vector2i(3, 4), Vector2i(10, 7)), Px.C.grey.lightened(0.2))
-		im.fill_rect(Rect2i(q * 16 + Vector2i(3, 10), Vector2i(10, 1)), Px.C.grey.darkened(0.3))
 	var f := _box("F")
 	_disc(im, f.get_center(), 15.0, Px.C.steel)
 	_disc(im, f.get_center(), 13.0, Px.C.blue)
 	_disc(im, f.get_center(), 4.0, Px.C.steel)
 	_disc(im, f.get_center(), 2.0, Px.C.mist)
-	# The big tree by the koi pond: one canopy over its 2x2 tiles.
+	# The big tree on the lawn: one canopy over its 2x2 tiles.
 	var u := _box("U")
 	_disc(im, u.get_center() + Vector2i(0, 12), 9.0, Color(Px.C.dark, 0.35))
 	im.fill_rect(Rect2i(u.get_center() + Vector2i(-3, 0), Vector2i(6, 14)), Px.C.brown)
@@ -886,25 +890,6 @@ func _draw() -> void:
 	for i in 6:
 		var a := t * 2.0 + i * TAU / 6.0
 		draw_rect(Rect2((fc + Vector2(cos(a), sin(a)) * (6.0 + 3.0 * sin(t * 3.0 + i))).round(), Vector2.ONE), Px.C.white)
-	# Koi in the pond, waterfall spray.
-	var pond := _box("o")
-	for i in 5:
-		var run := t * (8.0 + i * 3.0) + i * 29.0
-		var span := float(pond.size.x - 12)
-		var fx := pond.position.x + 6 + pingpong(run, span)
-		var fy := pond.position.y + 6 + (i * 5) % (pond.size.y - 12) + sin(t * 2.0 + i) * 2.0
-		var left := fposmod(run, span * 2.0) > span   # swimming back
-		var at := Vector2(roundf(fx), roundf(fy) + Px.TOP)
-		draw_rect(Rect2(at, Vector2(3, 1)), Px.C.orange if i % 2 == 0 else Px.C.white)
-		draw_rect(Rect2(at + Vector2(3 if left else -1, 0), Vector2.ONE), Px.C.red)
-	var wf := _box("O")
-	for i in 6:
-		var wy := fposmod(t * 30.0 + i * 5.0, float(wf.size.y))
-		draw_rect(Rect2(Vector2(wf.end.x - 3, wf.position.y + wy + Px.TOP), Vector2(1, 2)), Px.C.white)
-	# The 16 Keep Fit posts; reached ones turn green until the lap closes.
-	for i in POSTS.size():
-		var pc: Vector2i = POSTS[i]
-		Px.text_c(self, str(i + 1), pc.x * 16 + 8, Px.TOP + pc.y * 16 + 4, Px.C.lime if posts_hit.has(i) else Px.C.red)
 	if Game.difficulty == 2:
 		for gd in guards:
 			for c in gd.cone():
@@ -1150,14 +1135,14 @@ class CampusMap extends Node2D:
 		match ch:
 			"j": return Px.C.orange.lerp(Px.C.sand, 0.35)
 			"p", ".": return Px.C.grey.lerp(Px.C.sand, 0.45)
-			"o", "F": return Px.C.cyan.darkened(0.25)
+			"F": return Px.C.cyan.darkened(0.25)
 			"f": return Color("a5573b")
 			"k", "v": return Color("2f5fae")
 			"q": return Px.C.sand.darkened(0.2)
 			"T", "z", "U", "h": return Px.C.jade
 			"x": return Px.C.brown
 			"@": return Px.C.white
-		if ch in FLAVOUR or ch in "$cWP":
+		if ch in FLAVOUR or ch in "$cWPX":
 			return Px.C.gold.darkened(0.3)
 		return Px.C.green
 
