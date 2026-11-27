@@ -167,7 +167,7 @@ func _start_attack() -> void:
 	state_t = 0.0
 	swing_hit.clear()
 	_frame("idle")
-	Audio.play(["swing", "swing2", "swing3"][combo - 1])
+	Audio.play("burst" if Game.equipped.get("weapon", "") == "fire_extinguisher" else ["swing", "swing2", "swing3"][combo - 1])
 	move_by(facing * 3.0)
 
 
@@ -358,7 +358,18 @@ func _draw() -> void:
 		for i in 16:
 			var a := i * TAU / 16.0 + shield_t * 3.0
 			draw_rect(Rect2(Vector2(cos(a), sin(a) * 0.8) * r + Vector2(0, -8), Vector2.ONE * 2).abs(), Px.C.cyan)
-	if state == S.ATTACK and state_t < 0.18:
+	var weapon: String = Game.equipped.get("weapon", "")
+	if state == S.ATTACK and weapon == "fire_extinguisher" and state_t < 0.25:
+		# A cone of foam from the nozzle instead of a swing.
+		var c0 := Vector2(5 * signf(facing.x) if absf(facing.x) > 0.1 else 0.0, -9)
+		var reach := clampf(state_t / 0.12, 0.0, 1.0) * (26.0 if combo == 3 else 20.0)
+		for i in 18:
+			var k := fmod(i * 0.618, 1.0)
+			var a := facing.angle() + (k - 0.5) * 0.9 * (0.4 + reach / 26.0)
+			var d := reach * (0.3 + 0.7 * fmod(i * 0.37 + state_t * 6.0, 1.0))
+			var sz := 3.0 if i % 4 == 0 else 2.0
+			draw_rect(Rect2((c0 + Vector2.from_angle(a) * d).round(), Vector2(sz, sz)), Px.C.white if i % 2 == 0 else Px.C.mist)
+	elif state == S.ATTACK and state_t < 0.18:
 		# Swing arc made of pixel blocks.
 		var c := Vector2(0, -7)
 		var base := facing.angle()
@@ -371,9 +382,9 @@ func _draw() -> void:
 			var rad := 13.0 + (2.0 if combo == 3 else 0.0)
 			var p := (c + Vector2(cos(a), sin(a)) * rad).round()
 			draw_rect(Rect2(p, Vector2(2, 2)), col)
-		# The wooden club.
-		var tip := (c + facing * 14.0).round()
-		draw_line(c.round(), tip, Px.C.brown, 2.0)
+		# The weapon in the swing: the wooden club, or the bat or ruler you bought.
+		var tip: Vector2 = (c + facing * {"cricket_bat": 17.0, "steel_ruler": 15.0}.get(weapon, 14.0)).round()
+		draw_line(c.round(), tip, {"cricket_bat": Px.C.tan, "steel_ruler": Px.C.mist}.get(weapon, Px.C.brown), 2.0)
 	if bh_t > 0.0:
 		var c2 := bh_pos - position + Vector2(0, -6)
 		draw_circle(c2.round(), 7.0, Px.C.dark)

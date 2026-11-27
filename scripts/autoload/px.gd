@@ -149,6 +149,31 @@ const PROPS := {
 	"basketball": {8: ".............OOO", 9: ".............kkk", 10: ".............OOO"},
 	"volleyball": {8: ".............wwY", 9: ".............wYw", 10: ".............Yww"},
 	"racket": {5: ".............kkk", 6: ".............kwk", 7: ".............kwk", 8: ".............kkk", 9: "..............N.", 10: "..............N."},
+	"extinguisher": {4: "..............kk", 5: ".............kGk", 6: ".............kRk", 7: ".............RRR", 8: ".............RwR", 9: ".............RRR", 10: ".............RRR", 11: ".............kkk"},
+	"bat": {3: "...............N", 4: "..............TN", 5: "..............TN", 6: ".............TN.", 7: ".............TN.", 8: ".............N..", 9: ".............N.."},
+}
+# 12 x 12 item icons for shops, the bag and chest rewards (Items.DATA sprite).
+const ICONS := {
+	"mug": ["............", "....w.w.....", ".....w.w....", "............", "..kkkkkkk...", "..kTTTTTkkk.",
+		"..kNNNNNk.k.", "..kwwwwwk.k.", "..kwwwwwkkk.", "..kwwwwwk...", "...kkkkk....", "............"],
+	"puff": ["............", "............", ".....kk.....", "....kYYk....", "...kYOYYk...", "...kYYYOk...",
+		"..kYOYYYYk..", "..kYYYYOYk..", ".kYYOYYYYYk.", ".kkkkkkkkkk.", "............", "............"],
+	"dosa": ["............", "............", "..........kk", "........kkYk", "......kkYYOk", "....kkYYOYk.",
+		"..kkYYYYYk..", ".kOYYYOkk...", "kkkkkkkk....", "GwwwwwwwwwwG", ".GGGGGGGGGG.", "............"],
+	"brownie": ["............", "............", "............", "...kkkkkk...", "..kNNNNNNk..", ".kNDNNDNNNk.",
+		".kNNNNNNDNk.", ".kNNDNNNNNk.", ".kkkkkkkkkk.", "............", "............", "............"],
+	"scissors": ["............", ".kk......kk.", ".kGk....kGk.", "..kGk..kGk..", "...kGkkGk...", "....kGGk....",
+		".....kk.....", "....kRkkRk..", "...kR.kk.Rk.", "..kR..kk..Rk", "..kRRk..kRRk", "...kk....kk."],
+	"burger": ["............", "...kkkkkk...", "..kOOOOOOk..", ".kOwOOOwOOk.", ".kOOOOOOOOk.", ".kJJJJJJJJk.",
+		".kYYYYYYYYk.", ".kNNNNNNNNk.", ".kOOOOOOOOk.", "..kkkkkkkk..", "............", "............"],
+	"juice": ["........k...", ".......k....", "..kkkkkkkk..", "..kwwwwkwk..", "..kOOOOkOk..", "..kOOOOOOk..",
+		"...kOOOOk...", "...kOOOOk...", "...kOOOOk...", "...kkkkkk...", "............", "............"],
+	"extinguisher": ["....kkk.....", "...kGGGkkk..", "....kGk..k..", "...kRRRk..k.", "..kRRRRRk.k.", "..kRwwwRk.k.",
+		"..kRwRwRk...", "..kRwwwRk...", "..kRRRRRk...", "..kRRRRRk...", "..kDDDDDk...", "...kkkkk...."],
+	"bat": ["..........kk", ".........kTk", "........kTTk", ".......kTTk.", "......kTTk..", ".....kTTk...",
+		"....kTTk....", "...kTTk.....", "..kNk.......", ".kNk........", "kNk.........", "kk.........."],
+	"ruler": ["..........kk", ".........kMk", "........kMGk", ".......kMGk.", "......kMkk..", ".....kMGk...",
+		"....kMGk....", "...kMkk.....", "..kMGk......", ".kMGk.......", "kMGk........", "kkk........."],
 }
 const BADGES := {
 	"star": {9: ".......Y........", 10: "......YYY.......", 11: "......Y.Y......."},
@@ -309,6 +334,17 @@ func tile_tex(kind: String, pal: Dictionary) -> Texture2D:
 	var t := ImageTexture.create_from_image(im)
 	_cache[key] = t
 	return t
+
+
+## A 12 x 12 item icon from ICONS, or null when the name has none.
+func icon(name: String) -> Texture2D:
+	if not ICONS.has(name):
+		return null
+	var pal := {"k": C.dark, "w": C.white, "G": C.steel, "M": C.mist, "Y": C.gold, "O": C.orange,
+		"R": C.red, "D": C.maroon, "N": C.brown, "T": C.tan, "J": C.lime}
+	if name == "brownie":
+		pal["D"] = C.brown.darkened(0.45)
+	return tex_from("icon:" + name, ICONS[name], pal)
 
 
 func flame_tex() -> Texture2D:
