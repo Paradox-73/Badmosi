@@ -3,11 +3,11 @@ extends Minigame
 ## make 404 from six numbers, checked with Godot's Expression class.
 
 const WORD := [
-	["A CHAI COSTS 30 PX. HOW MUCH FOR 4 CHAIS?", 120],
+	["A CHAI COSTS 30 BP. HOW MUCH FOR 4 CHAIS?", 120],
 	["SYNERGY HAS 3 DAYS OF 8 EVENTS EACH. HOW MANY EVENTS?", 24],
 	["A 16 X 16 SPRITE HAS HOW MANY PIXELS?", 256],
 	["ROOM 404 MINUS ROOM 400 IS ROOM...?", 4],
-	["A PUFF IS 60 PX. YOU HAVE 200 PX. HOW MANY PUFFS?", 3],
+	["A PUFF IS 60 BP. YOU HAVE 200 BP. HOW MANY PUFFS?", 3],
 	["THE CANTEEN SHUTS AT 2 AM. IT IS 11 PM. HOURS LEFT?", 3],
 	["12 CLUBS, 5 MEMBERS EACH. HOW MANY MEMBERS?", 60],
 	["384 PIXELS WIDE, 16 PER TILE. HOW MANY TILES?", 24],
@@ -190,7 +190,7 @@ func _check_404() -> void:
 	if err == "":
 		Audio.play("semup", 0.0)
 		Fx.word("404 FOUND! QED!", Vector2(Px.W / 2.0, 120), Px.C.gold, 16)
-		Game.add_pixels(100)
+		Game.add_bp(100)
 		finish(true, 1.0)
 	else:
 		feedback = err

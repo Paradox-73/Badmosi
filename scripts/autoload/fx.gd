@@ -184,11 +184,11 @@ class PixelBurst extends Node2D:
 			p[0] += p[1] * delta
 		if target and value > 0 and not paid and t > 0.6:
 			paid = true
-			Game.add_pixels(value)
+			Game.add_bp(value)
 			Audio.coin()
 		if alive == 0 or t > 3.0:
 			if target and value > 0 and not paid:
-				Game.add_pixels(value)
+				Game.add_bp(value)
 			queue_free()
 		queue_redraw()
 

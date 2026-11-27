@@ -114,7 +114,7 @@ func _report() -> void:
 		["PLAYED AS", Game.char_name()],
 		["TIME", Game.clock(Game.run_time) + ("  (BEST %s)" % Game.clock(best) if Game.speedrun else "")],
 		["CLUBS FREED STRAIGHT / BY FLIPPING", "%d / %d" % [Game.straight_count(), Game.flipped_count()]],
-		["FINES PAID", "%d PX" % int(tl.get("fines", 0))],
+		["FINES PAID", "%d BP" % int(tl.get("fines", 0))],
 		["CAUGHT BY SECURITY", str(int(tl.get("caught", 0)))],
 		["ADMIN SABOTAGES SURVIVED", str(int(tl.get("sabotage", 0)))],
 		["DETAINED (PARENTS MAILED)", str(int(tl.get("detained", 0)))],

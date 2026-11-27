@@ -48,10 +48,10 @@ func _process(_d: float) -> bool:
 	G.hurt(10.0)
 	check(is_equal_approx(G.attendance, 93.0), "Tyagi's guard perk cuts a 10% loss to 7%")
 	G.character = "dhulli"
-	G.pixels = 0
-	G.add_pixels(100)
-	G.add_pixels(-30)
-	check(G.pixels == 100, "Dhulli earns 30% more pixels, spending is not scaled")
+	G.bp = 0
+	G.add_bp(100)
+	G.add_bp(-30)
+	check(G.bp == 100, "Dhulli earns 30% more BP, spending is not scaled")
 	G.add_buff("power")
 	var hit: float = G.player_dmg_mult()
 	G.end_club_buffs()
@@ -75,10 +75,10 @@ func _process(_d: float) -> bool:
 	G.character = "betala"
 	# Freed clubs as allies.
 	G.new_run()
-	G.pixels = 100
+	G.bp = 100
 	check(G.fine(30) == 30, "a fine costs full price before DebSoc is freed")
 	G.cards["debsoc"] = "straight"
-	check(G.fine(30) == 15 and G.pixels == 55, "freed DebSoc halves fines")
+	check(G.fine(30) == 15 and G.bp == 55, "freed DebSoc halves fines")
 	G.cards["vinci"] = "straight"
 	G.attendance = 100.0
 	G.hurt(10.0)
@@ -137,17 +137,21 @@ func _process(_d: float) -> bool:
 	G.new_run()
 	G.practice = false
 	G.slot = 1
-	G.pixels = 11
+	G.bp = 11
 	G.save_run()
 	G.slot = 2
-	G.pixels = 222
+	G.bp = 222
 	G.sem = 4
 	G.save_run()
 	G.new_run()
-	check(G.load_run(2) and G.pixels == 222 and G.sem == 4 and G.slot == 2, "slot 2 loads its own run")
-	check(int(G.slot_data(1).get("pixels", -1)) == 11, "saving slot 2 leaves slot 1 alone")
+	check(G.load_run(2) and G.bp == 222 and G.sem == 4 and G.slot == 2, "slot 2 loads its own run")
+	check(int(G.slot_data(1).get("bp", -1)) == 11, "saving slot 2 leaves slot 1 alone")
 	G.delete_slot(2)
 	check(not G.slot_used(2) and not G.load_run(2), "a deleted slot is empty")
+	FileAccess.open(G.slot_path(2), FileAccess.WRITE).store_string(JSON.stringify({"pixels": 345, "proxies": 2, "sem": 3}))
+	G.new_run()
+	check(G.load_run(2) and G.bp == 345, "an old save's pixels load as BP")
+	G.delete_slot(2)
 	for n in kept:
 		if kept[n] == null:
 			G.delete_slot(n)

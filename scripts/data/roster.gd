@@ -6,7 +6,7 @@ class_name Roster
 ## Perk keys:
 ##   speed  - move speed            dmg    - fight damage
 ##   guard  - less Attendance lost  dodge  - shorter dodge cooldown
-##   px     - more pixels earned    time   - longer minigame timers
+##   bp     - more Badmosi Points    time   - longer minigame timers
 ##   window - wider timing windows  hype   - hype at the start of each fight
 ## quirk (optional): "dhairya", "phone", "cartwheel", "blackhole".
 
@@ -23,13 +23,13 @@ const DATA := {
 		"look": {"hair": "sand", "skin": "skin1", "cloth": "slate", "shade": "navy", "accent": "red", "pants": "ink"},
 		"perks": {"dmg": 0.2, "guard": 0.1, "speed": -0.1},
 		"theme": {"bpm": 126, "roots": [40, 43, 45, 38], "minor": [true, false, true, false], "lead": 2, "drums": "rock"}},
-	"dhulli": {"name": "DHULLI", "tag": "FINDS PIXELS EVERYWHERE",
+	"dhulli": {"name": "DHULLI", "tag": "FINDS BP EVERYWHERE",
 		"look": {"hair": "brown", "skin": "skin2", "cloth": "gold", "shade": "orange", "accent": "ink", "pants": "slate"},
-		"perks": {"px": 0.3, "time": 0.2, "dmg": -0.1},
+		"perks": {"bp": 0.3, "time": 0.2, "dmg": -0.1},
 		"theme": {"bpm": 112, "roots": [43, 47, 48, 45], "minor": [false, true, false, true], "lead": 1, "drums": "soft"}},
 	"gupta": {"name": "GUPTA", "tag": "NEVER MISSES A CLASS",
 		"look": {"hair": "ink", "skin": "skin1", "cloth": "blue", "shade": "navy", "accent": "gold", "pants": "grey"},
-		"perks": {"guard": 0.2, "px": 0.15, "window": -0.15},
+		"perks": {"guard": 0.2, "bp": 0.15, "window": -0.15},
 		"theme": {"bpm": 104, "roots": [48, 45, 41, 43], "minor": [false, true, false, false], "lead": 1, "drums": "soft"}},
 	"betala": {"name": "BETALA", "tag": "BORN ON THE BEAT",
 		"look": {"hair": "ink", "skin": "skin3", "cloth": "violet", "shade": "plum", "accent": "lime", "pants": "ink"},
@@ -41,7 +41,7 @@ const DATA := {
 		"theme": {"bpm": 132, "roots": [38, 41, 43, 36], "minor": [true, false, false, false], "lead": 2, "drums": "drive"}},
 	"modi": {"name": "MODI", "tag": "KNOWS A GUY FOR EVERYTHING",
 		"look": {"hair": "grey", "skin": "skin2", "cloth": "white", "shade": "mist", "accent": "orange", "pants": "brown"},
-		"perks": {"px": 0.25, "guard": 0.1, "dodge": -0.3},
+		"perks": {"bp": 0.25, "guard": 0.1, "dodge": -0.3},
 		"theme": {"bpm": 100, "roots": [43, 40, 36, 38], "minor": [false, true, false, false], "lead": 1, "drums": "rock"}},
 	"sachan": {"name": "SACHAN", "tag": "ENDLESS PATIENCE. ALMOST.",
 		"look": {"hair": "ink", "skin": "skin2", "cloth": "orange", "shade": "brown", "accent": "gold", "pants": "ink"},
@@ -58,7 +58,7 @@ const DATA := {
 		"theme": {"bpm": 128, "roots": [45, 41, 43, 40], "minor": [true, false, false, true], "lead": 2, "drums": "rock"}},
 	"jayant": {"name": "JAYANT", "tag": "ZERO TO HYPE",
 		"look": {"hair": "ink", "skin": "skin3", "cloth": "pink", "shade": "maroon", "accent": "cyan", "pants": "ink"},
-		"perks": {"speed": 0.2, "hype": 2.0, "px": -0.2},
+		"perks": {"speed": 0.2, "hype": 2.0, "bp": -0.2},
 		"theme": {"bpm": 140, "roots": [41, 43, 40, 45], "minor": [false, false, true, true], "lead": 3, "drums": "four"}},
 	"tyagi": {"name": "TYAGI", "tag": "A WALL WITH A HOODIE",
 		"look": {"hair": "ink", "skin": "skin2", "cloth": "olive", "shade": "jade", "accent": "sand", "pants": "brown"},
@@ -75,7 +75,7 @@ const DATA := {
 		"theme": {"bpm": 134, "roots": [43, 45, 41, 48], "minor": [false, true, false, false], "lead": 2, "drums": "drive"}},
 	"mittal": {"name": "MITTAL", "tag": "COUNTS EVERY PIXEL",
 		"look": {"hair": "ink", "skin": "skin1", "cloth": "sand", "shade": "tan", "accent": "navy", "pants": "slate"},
-		"perks": {"px": 0.2, "window": 0.15, "dmg": -0.1},
+		"perks": {"bp": 0.2, "window": 0.15, "dmg": -0.1},
 		"theme": {"bpm": 110, "roots": [41, 45, 43, 48], "minor": [false, true, false, false], "lead": 1, "drums": "four"}},
 	"antala": {"name": "ANTALA", "tag": "ONE BIG SWING",
 		"look": {"hair": "ink", "skin": "skin2", "cloth": "maroon", "shade": "dark", "accent": "gold", "pants": "ink"},
@@ -87,11 +87,11 @@ const DATA := {
 		"theme": {"bpm": 106, "roots": [43, 48, 45, 41], "minor": [false, false, true, false], "lead": 1, "drums": "soft"}},
 	"suryans": {"name": "SURYANS", "tag": "SUNNY, SHARP, ON TIME",
 		"look": {"hair": "ink", "skin": "skin2", "cloth": "orange", "shade": "red", "accent": "gold", "pants": "brown"},
-		"perks": {"window": 0.2, "dmg": 0.1, "px": -0.2},
+		"perks": {"window": 0.2, "dmg": 0.1, "bp": -0.2},
 		"theme": {"bpm": 122, "roots": [48, 47, 45, 43], "minor": [false, true, true, false], "lead": 2, "drums": "four"}},
 	"bhavya": {"name": "BHAVYA", "tag": "ONE MORE SCROLL",
 		"look": {"hair": "ink", "skin": "skin1", "cloth": "pink", "shade": "violet", "accent": "white", "pants": "navy"},
-		"perks": {"speed": 0.15, "px": 0.2, "hype": 1.0},
+		"perks": {"speed": 0.15, "bp": 0.2, "hype": 1.0},
 		"quirk": "phone",
 		"theme": {"bpm": 118, "roots": [41, 40, 38, 36], "minor": [false, true, true, false], "lead": 2, "drums": "four"}},
 	"sodhi": {"name": "SODHI", "tag": "CARTWHEELS INTO EVERYTHING",
@@ -107,7 +107,7 @@ const DATA := {
 
 const PERK_NAMES := {
 	"speed": "MOVE SPEED", "dmg": "FIGHT DAMAGE", "guard": "ATTENDANCE LOSS",
-	"dodge": "DODGE COOLDOWN", "px": "PIXELS EARNED", "time": "MINIGAME TIME",
+	"dodge": "DODGE COOLDOWN", "bp": "BADMOSI POINTS EARNED", "time": "MINIGAME TIME",
 	"window": "TIMING WINDOWS", "hype": "HYPE AT FIGHT START",
 }
 

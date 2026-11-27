@@ -23,7 +23,7 @@ var bot_t := 0.0
 
 
 func info() -> Dictionary:
-	return {"goal": "BANK +300 PX OF PROFIT BEFORE THE CLOSING BELL. BUY LOW, SELL HIGH.",
+	return {"goal": "BANK +300 BP OF PROFIT BEFORE THE CLOSING BELL. BUY LOW, SELL HIGH.",
 		"keys": ["J: BUY ONE SHARE   K: SELL ONE SHARE", "HOLD UP TO 5 SHARES"], "time": 75.0}
 
 

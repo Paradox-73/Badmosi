@@ -168,8 +168,8 @@ func _watch_boss() -> void:
 func _on_game_finished(won: bool, acc: float) -> void:
 	if won:
 		var earned := int((60 + 140 * acc) * 1.5)
-		Game.add_pixels(earned)
-		_victory("straight", ["CLUB BEATEN: PLAYED IT STRAIGHT", "ACCURACY %d%%" % roundi(acc * 100), "RESPECT BONUS +50%%", "+%d PX" % earned])
+		Game.add_bp(earned)
+		_victory("straight", ["CLUB BEATEN: PLAYED IT STRAIGHT", "ACCURACY %d%%" % roundi(acc * 100), "RESPECT BONUS +50%%", "+%d BP" % earned])
 	else:
 		phase = "failed"
 		Audio.play("wrong", 0.0)
@@ -188,7 +188,7 @@ func _on_game_finished(won: bool, acc: float) -> void:
 
 
 func _on_fight_won() -> void:
-	_victory("flipped", ["CLUB BEATEN: FLIPPED THE TABLE", "PIXELS COLLECTED IN THE FIGHT"])
+	_victory("flipped", ["CLUB BEATEN: FLIPPED THE TABLE", "BADMOSI POINTS COLLECTED IN THE FIGHT"])
 
 
 func _victory(how: String, lines: Array) -> void:

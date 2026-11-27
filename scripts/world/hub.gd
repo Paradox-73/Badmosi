@@ -108,7 +108,7 @@ const LABELS := [
 	["THROWBALL", 8.5, 25.2], ["TUCK SHOP", 40.5, 33.1], ["HEALTH CENTRE", 39.0, 35.3], ["PANINI BRIDGE", 3.5, 6.0],
 ]
 const ANNA_LINES := [
-	"CHAI? CHAI. ALWAYS CHAI.", "OPEN TILL 2 AM. SOMETIMES 3.", "NO CREDIT. ONLY PIXELS.",
+	"CHAI? CHAI. ALWAYS CHAI.", "OPEN TILL 2 AM. SOMETIMES 3.", "NO CREDIT. ONLY BP.",
 	"YOU LOOK TIRED. FRESHER, NO?", "PUFF IS FRESH. FROM MORNING.", "DOSA TAKES TIME. LIKE GRADES.",
 	"ADMIN CAME HERE ONCE. PAID BY FORM.", "SAMBAR REFILL IS FREE.", "EAT. THEN FIGHT.",
 	"FILTER COFFEE: BEST HYPE.",
@@ -357,10 +357,10 @@ func _walk(_delta: float) -> void:
 	if i == 0 and posts_hit.size() == POSTS.size():
 		posts_hit.clear()
 		Game.tally("laps")
-		Game.add_pixels(25)
+		Game.add_bp(25)
 		Game.add_hype(3)
 		Audio.play("semup", 0.0)
-		Fx.word("LAP %d! +25 PX" % int(Game.tallies.laps), player.center() + Vector2(0, -18), Px.C.lime)
+		Fx.word("LAP %d! +25 BP" % int(Game.tallies.laps), player.center() + Vector2(0, -18), Px.C.lime)
 	posts_hit[i] = true
 
 
@@ -425,10 +425,10 @@ func _pet(cat: Cat) -> void:
 	Audio.play("select", 0.0)
 	Fx.word("<3", cat.position + Vector2(0, -14), Px.C.pink)
 	if cat.rare():
-		Game.add_pixels(20)
+		Game.add_bp(20)
 	if cat.rare() or new_kind:
 		var found := Cat.KINDS.filter(func(k): return Game.tallies.has("cat_" + k[0])).size()
-		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +20 PX" if cat.rare() else ""]}])
+		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +20 BP" if cat.rare() else ""]}])
 	Game.save_run()
 
 
@@ -471,7 +471,7 @@ func _caught(gd: Guard) -> void:
 	var paid := Game.fine(30)
 	Game.tally("caught")
 	Audio.play("whistle", 0.0)
-	await _say([{"who": "SECURITY", "text": "ID CARD? ... LOITERING FINE: %d PX." % paid, "look": Guard.LOOK}])
+	await _say([{"who": "SECURITY", "text": "ID CARD? ... LOITERING FINE: %d BP." % paid, "look": Guard.LOOK}])
 	player.position = _gate_pos()
 	Game.save_run()
 
@@ -534,7 +534,7 @@ func _open_shop(k: String) -> void:
 	var items := []
 	for it in shop.menu:
 		var item: Dictionary = it
-		items.append({"text": "%-14s %4d PX  %s" % [item.name, item.price, item.desc], "on": func(): _buy(item, bg)})
+		items.append({"text": "%-14s %4d BP  %s" % [item.name, item.price, item.desc], "on": func(): _buy(item, bg)})
 	items.append({"text": "LEAVE", "on": _close_overlay})
 	var m := MenuList.new(items, 330)
 	m.title = shop.title
@@ -547,8 +547,8 @@ func _open_shop(k: String) -> void:
 
 
 func _buy(item: Dictionary, bg: BoardBg) -> void:
-	if Game.pixels < int(item.price):
-		bg.note = "NOT ENOUGH PIXELS, FRESHER."
+	if Game.bp < int(item.price):
+		bg.note = "NOT ENOUGH BADMOSI POINTS, FRESHER."
 		Audio.play("wrong", 0.0)
 		return
 	match item.name:
@@ -576,7 +576,7 @@ func _buy(item: Dictionary, bg: BoardBg) -> void:
 				return
 			Game.truffles_t = ORDER_WAIT
 			Game.order_item = item.name
-	Game.add_pixels(-int(item.price))
+	Game.add_bp(-int(item.price))
 	Audio.play("buy", 0.0)
 	bg.note = bg.shop.lines.pick_random()
 	if item.name in ["TRUFFLES", "JUICY"]:
@@ -1028,7 +1028,7 @@ class BoardBg extends Node2D:
 			draw_texture_rect(tex, Rect2(Vector2(20, 58 - tex.get_height() * 2), tex.get_size() * 2), false)
 			Px.panel(self, Rect2(58, 28, Px.W - 76, 18), Px.C.ink, Px.C.mist)
 			Px.text(self, shop.who + ": " + note, Vector2(64, 33), Px.C.white)
-			Px.text(self, "YOUR PIXELS: %d    ATTENDANCE: %d%%    HYPE: %d" % [Game.pixels, roundi(Game.attendance), Game.hype], Vector2(24, 186), Px.C.gold)
+			Px.text(self, "YOUR PIXELS: %d    ATTENDANCE: %d%%    HYPE: %d" % [Game.bp, roundi(Game.attendance), Game.hype], Vector2(24, 186), Px.C.gold)
 		else:
 			Px.text(self, "MAIN: NEEDED FOR SAC. SIDE: BONUS ALLY. *: DIFFICULTY", Vector2(24, 186), Px.C.steel)
 

@@ -60,7 +60,7 @@ Pick a character, then walk the campus. It follows the campus Keep Fit board: th
 College life is the rule set:
 - **Attendance** is your health. Every minigame mistake and every hit costs some. At 0% you are **DETAINED**, and the Admin emails your parents.
 - A **Proxy** is an extra life: a friend marks you present.
-- **Pixels (px)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone.
+- **Badmosi Points (BP)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone.
 - Each new club card is a **SEM UP**: more fight damage, smaller Attendance losses.
 - Every 3 cards unlock a new fight special.
 
@@ -68,7 +68,7 @@ On campus:
 - **Security guards** patrol the paths like Pac-Man ghosts. Get spotted on a path and they chase you. Caught means a loitering fine and a walk back to the gate.
 - **Coffee Cove** (Aryabhatta and Ramanujan): cold coffee for speed, cappuccino for smaller Attendance losses, brownies to heal. Food buffs last until the end of your next club.
 - **Your phone** (L, or Y on a pad): order Truffles or Juicy. A rider leaves the main gate 20 seconds later and walks to wherever you are. A Truffles burger is a full heal and more fight damage. Juicy is cheap and heals a little; sometimes it ends in *pet kharab*: slower, with washroom breaks.
-- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +25 px and hype. The HUD shows how far you have walked.
+- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +25 BP and hype. The HUD shows how far you have walked.
 - **Campus cats** wander the lawns. Walk into one to pet it. Some are rare; the report card counts how many kinds you found.
 - **Visvesvaraya V121** was Badmosi's room. Nap on the bed for full Attendance (once per club beaten), or look at the photo on the wall to replay the flashback.
 - On **8-BIT** difficulty the guards carry torches: they see a cone ahead of them, off the paths too, and the cone is drawn on the ground.
@@ -126,23 +126,23 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 |---|---|---|---|
 | Aarpeet | +15% move speed, -30% dodge cooldown | +15% attendance loss | - |
 | Ivan | +20% fight damage, -10% attendance loss | -10% move speed | - |
-| Dhulli | +30% pixels earned, +20% minigame time | -10% fight damage | - |
-| Gupta | -20% attendance loss, +15% pixels earned | -15% timing windows | - |
+| Dhulli | +30% Badmosi Points earned, +20% minigame time | -10% fight damage | - |
+| Gupta | -20% attendance loss, +15% Badmosi Points earned | -15% timing windows | - |
 | Betala | +25% timing windows, +3 hype at fight start | -10% move speed | - |
 | Kaushal | +15% fight damage, +10% move speed | -20% minigame time | - |
-| Modi | +25% pixels earned, -10% attendance loss | +30% dodge cooldown | - |
+| Modi | +25% Badmosi Points earned, -10% attendance loss | +30% dodge cooldown | - |
 | Sachan | -25% attendance loss, +10% fight damage | -5% move speed | Dhairya meter: every hit drains the patience. At zero: 6 s of rage, double damage. |
 | Nikunj | +25% minigame time, +15% timing windows | -15% fight damage | - |
 | Kanav | +10% fight damage, +10% move speed, +2 hype at fight start | +10% attendance loss | - |
-| Jayant | +20% move speed, +2 hype at fight start | -20% pixels earned | - |
+| Jayant | +20% move speed, +2 hype at fight start | -20% Badmosi Points earned | - |
 | Tyagi | -30% attendance loss, +1 hype at fight start | -15% move speed | - |
 | Nirbhay | +10% fight damage, +1 hype at fight start | -15% minigame time | Black hole special: pulls every enemy in, then collapses. |
 | Gary | -40% dodge cooldown, +10% move speed | +20% attendance loss | - |
-| Mittal | +20% pixels earned, +15% timing windows | -10% fight damage | - |
+| Mittal | +20% Badmosi Points earned, +15% timing windows | -10% fight damage | - |
 | Antala | +25% fight damage | +30% dodge cooldown, -10% timing windows | - |
 | Pratham | +20% minigame time, -15% attendance loss | -10% move speed | - |
-| Suryans | +20% timing windows, +10% fight damage | -20% pixels earned | - |
-| Bhavya | +15% move speed, +20% pixels earned, +1 hype at fight start | - | Phone buzz: the phone buzzes now and then. Press K in time to ignore it. |
+| Suryans | +20% timing windows, +10% fight damage | -20% Badmosi Points earned | - |
+| Bhavya | +15% move speed, +20% Badmosi Points earned, +1 hype at fight start | - | Phone buzz: the phone buzzes now and then. Press K in time to ignore it. |
 | Sodhi | +10% move speed, -20% dodge cooldown | +10% attendance loss | Cartwheel special: cartwheels through a whole line of enemies. |
 | Gathik | +3 hype at fight start, +10% fight damage | -15% minigame time | - |
 
@@ -161,7 +161,7 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 | 8-Bit, the student magazine | Proofread the cover | Find single wrong pixels | +10% move speed |
 | ECLIPSE, the astronomy club | Telescope hunt in a dark sky | Single-pixel stars | shorter power cuts |
 | Food Committee | 2 AM rush: build canteen trays | Pixel patience bars | +15% Attendance after every club you free |
-| Chhayachitra, the photography club | Golden hour: shoot when the focus is sharp | Focus is a pulsing mosaic | +20% pixels earned |
+| Chhayachitra, the photography club | Golden hour: shoot when the focus is sharp | Focus is a pulsing mosaic | +20% Badmosi Points earned |
 | Film Division | Boom operator | Pixel frame edge | +10% timing windows |
 | Zense, the developers' club | Bug squash, but green crawlers are features | Pixel-font code | shorter wifi outages |
 | Vinci, the art club | Paint a pixel painting from memory | The whole game is pixel art | -10% Attendance loss |

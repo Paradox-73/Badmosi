@@ -1,6 +1,6 @@
 class_name Hud
 extends Node2D
-## The 24 px band at the top: Attendance, Proxies, SEM, pixels, the special
+## The 24 px band at the top: Attendance, Proxies, SEM, Badmosi Points, the special
 ## and Hype in fights, or the minigame's goal. Also the club head's health bar.
 
 var mode := "fight"     # fight, minigame or hub
@@ -29,7 +29,7 @@ func _draw() -> void:
 		var filled := att >= (i + 1) * 4 - 2
 		draw_rect(Rect2(bx + i * 3, 3, 2, 7), col if filled else Px.C.plum)
 	Px.text(self, "%d%%" % roundi(att), Vector2(bx + 78, 3), col)
-	var right := "PROXY x%d  SEM %d  %d PX" % [Game.proxies, Game.sem, Game.pixels]
+	var right := "PROXY x%d  SEM %d  %d BP" % [Game.proxies, Game.sem, Game.bp]
 	Px.text(self, right, Vector2(Px.W - Px.text_w(right) - 3, 3), Px.C.white)
 	if low and int(_t * 4) % 2 == 0:
 		Px.text(self, "LOW!", Vector2(bx + 104, 3), Px.C.red)

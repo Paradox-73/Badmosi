@@ -1,7 +1,7 @@
 extends Minigame
 ## Quiz Society: 6 questions, 10 s each, then 4 picture questions. A picture
 ## starts as 4 x 4 blocks and sharpens every second; early answers score more.
-## Lifelines cost pixels: 50:50 (Q) for 40 px, Ask a Senior (E) for 30 px.
+## Lifelines cost Badmosi Points: 50:50 (Q) for 40 BP, Ask a Senior (E) for 30 BP.
 
 const PER_Q := 10.0
 
@@ -41,8 +41,8 @@ static func load_bank() -> Array:
 
 
 func info() -> Dictionary:
-	return {"goal": "ANSWER 7 OF 10. THE PICTURE ROUND SHARPENS - ANSWER EARLY FOR MORE PIXELS.",
-		"keys": ["ARROWS + J, OR KEYS 1-4", "Q: 50:50 (40 PX)   E: ASK A SENIOR (30 PX)"], "time": 999.0}
+	return {"goal": "ANSWER 7 OF 10. THE PICTURE ROUND SHARPENS - ANSWER EARLY FOR MORE BP.",
+		"keys": ["ARROWS + J, OR KEYS 1-4", "Q: 50:50 (40 BP)   E: ASK A SENIOR (30 BP)"], "time": 999.0}
 
 
 func uses_timer() -> bool:
@@ -134,10 +134,10 @@ func _step(s: int, d: int) -> int:
 
 
 func _fifty() -> void:
-	if Game.pixels < 40:
+	if Game.bp < 40:
 		Fx.word("NEED 40 PX", Vector2(Px.W / 2.0, 180), Px.C.red)
 		return
-	Game.add_pixels(-40)
+	Game.add_bp(-40)
 	var q: Dictionary = questions[qi]
 	var wrong := [0, 1, 2, 3]
 	wrong.erase(q.ans)
@@ -147,10 +147,10 @@ func _fifty() -> void:
 
 
 func _senior() -> void:
-	if Game.pixels < 30:
+	if Game.bp < 30:
 		Fx.word("NEED 30 PX", Vector2(Px.W / 2.0, 180), Px.C.red)
 		return
-	Game.add_pixels(-30)
+	Game.add_bp(-30)
 	var q: Dictionary = questions[qi]
 	senior_says = q.ans if randf() < 0.8 else (q.ans + 1 + randi() % 3) % 4
 	Audio.play("buy", 0.0)
@@ -222,7 +222,7 @@ func _draw() -> void:
 		if not has_pic:
 			draw_texture_rect(buzz, Rect2(Vector2(Px.W - 56, 70), buzz.get_size() * 2), false)
 			Px.text_c(self, "BUZZER", Px.W - 40, 112, Px.C.cyan)
-		Px.text(self, "Q 50:50  E SENIOR  PX %d" % Game.pixels, Vector2(24, 202), Px.C.slate)
+		Px.text(self, "Q 50:50  E SENIOR  BP %d" % Game.bp, Vector2(24, 202), Px.C.slate)
 	draw_card()
 
 

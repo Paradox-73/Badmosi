@@ -1,5 +1,5 @@
 extends Node
-## Run state (Attendance, Proxies, pixels, SEM, club cards), options,
+## Run state (Attendance, Proxies, Badmosi Points, SEM, club cards), options,
 ## the input map, and screen changes.
 
 signal detained
@@ -31,7 +31,7 @@ var main: Node = null
 # Run state
 var attendance := 100.0
 var proxies := 1
-var pixels := 0
+var bp := 0             # Badmosi Points, the money
 var credits := 0
 var sem := 1
 var hype := 0
@@ -223,7 +223,7 @@ func max_attackers() -> int:
 func new_run() -> void:
 	attendance = 100.0
 	proxies = 3 if difficulty == 0 else 1
-	pixels = 0
+	bp = 0
 	credits = 0
 	sem = 1
 	hype = 0
@@ -268,10 +268,10 @@ func heal(pct: float) -> void:
 	stats_changed.emit()
 
 
-func add_pixels(n: int) -> void:
+func add_bp(n: int) -> void:
 	if n > 0:
-		n = roundi(n * (1.0 + stat("px")))
-	pixels = maxi(0, pixels + n)
+		n = roundi(n * (1.0 + stat("bp")))
+	bp = maxi(0, bp + n)
 	stats_changed.emit()
 
 
@@ -331,13 +331,13 @@ func ally_effect(effect: String) -> bool:
 	return false
 
 
-## Takes a fine in pixels. DebSoc, once freed, argues it down by half.
-func fine(px: int) -> int:
+## Takes a fine in Badmosi Points. DebSoc, once freed, argues it down by half.
+func fine(amount: int) -> int:
 	if ally_effect("fine_half"):
-		px /= 2
-	add_pixels(-px)
-	tally("fines", px)
-	return px
+		amount /= 2
+	add_bp(-amount)
+	tally("fines", amount)
+	return amount
 
 
 func quirk() -> String:
@@ -477,7 +477,7 @@ func pix_look() -> Dictionary:
 func save_run() -> void:
 	if practice:
 		return
-	var d := {"attendance": attendance, "proxies": proxies, "pixels": pixels,
+	var d := {"attendance": attendance, "proxies": proxies, "bp": bp,
 		"credits": credits, "sem": sem, "cards": cards, "difficulty": difficulty,
 		"character": character, "buffs": buffs, "tallies": tallies,
 		"run_time": run_time, "speedrun": speedrun, "order": [truffles_t, order_item]}
@@ -526,7 +526,7 @@ func load_run(n := slot) -> bool:
 	slot = n
 	attendance = maxf(30.0, float(d.get("attendance", 100)))
 	proxies = int(d.get("proxies", 1))
-	pixels = int(d.get("pixels", 0))
+	bp = int(d.get("bp", d.get("pixels", 0)))  # saves before BP stored "pixels"
 	credits = int(d.get("credits", 0))
 	sem = int(d.get("sem", 1))
 	cards = d.get("cards", {})
