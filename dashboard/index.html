@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Badmosi Player Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #140f1d;
+  --surface: #1e1629;
+  --surface-2: #2a2038;
+  --grid: #3a2f4a;
+  --text: #f2ead8;
+  --text-2: #a99bb8;
+  --accent: #f6c445;
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --s4: #d28e05;
+  --none: #5a5068;
+  --bad: #eb6263;
+  --pixel: "Press Start 2P", monospace;
+  --body: "VT323", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 20px/1.2 var(--body); padding: 16px; max-width: 1400px; margin: 0 auto; }
+h1, h2 { font-family: var(--pixel); font-weight: 400; margin: 0; }
+h1 { font-size: 16px; color: var(--accent); letter-spacing: 1px; }
+h2 { font-size: 10px; line-height: 1.6; }
+.sub { color: var(--text-2); margin: 4px 0 10px; }
+button, input, select {
+  font: inherit; color: var(--text); background: var(--surface-2);
+  border: 2px solid var(--grid); padding: 2px 8px; border-radius: 0;
+}
+button { cursor: pointer; }
+button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+input:focus-visible, select:focus-visible { border-color: var(--accent); outline: none; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 12px; }
+#login { max-width: 360px; margin: 48px auto; background: var(--surface); border: 2px solid var(--grid); padding: 20px; display: grid; gap: 10px; }
+#login label { display: grid; gap: 2px; color: var(--text-2); }
+#login .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.msg { color: var(--bad); min-height: 1.2em; }
+#filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+#filters .grp { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+#status { color: var(--text-2); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.tile { background: var(--surface); border: 2px solid var(--grid); padding: 10px 12px; }
+.tile .label { color: var(--text-2); }
+.tile .value { font-size: 40px; line-height: 1.1; }
+.tile .note { color: var(--text-2); font-size: 17px; }
+.tile.hero .value { font-size: 56px; color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px; }
+.card { background: var(--surface); border: 2px solid var(--grid); padding: 12px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-2); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-2); font: 16px var(--body); }
+.chart text.val { fill: var(--text); }
+.chart .gl { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.mark { cursor: default; }
+.mark:hover, .mark:focus { filter: brightness(1.25); outline: none; }
+details { margin-top: 8px; color: var(--text-2); }
+summary { cursor: pointer; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+th { color: var(--text-2); font-weight: 400; }
+td.n, th.n { text-align: right; }
+.tbl-wrap { overflow-x: auto; }
+.minibar { display: flex; align-items: center; gap: 6px; min-width: 120px; }
+.minibar span { display: block; height: 10px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.empty { color: var(--text-2); padding: 12px 0; }
+.loading main { opacity: .5; transition: opacity .15s; }
+#tip {
+  position: fixed; pointer-events: none; z-index: 10; display: none; max-width: 280px;
+  background: var(--bg); border: 2px solid var(--accent); padding: 6px 10px; white-space: pre-line;
+}
+#tip b { display: block; font-weight: 400; color: var(--text); font-size: 22px; }
+#tip span { color: var(--text-2); }
+.demo-banner { background: var(--accent); color: var(--bg); padding: 2px 8px; font-family: var(--pixel); font-size: 9px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BADMOSI PLAYER DATA</h1>
+  <div class="grp">
+    <span id="demoBanner" class="demo-banner" hidden>DEMO DATA</span>
+    <button id="signOut" hidden>Sign out</button>
+  </div>
+</header>
+
+<form id="login" hidden>
+  <h2>TEAM LOGIN</h2>
+  <label>Email <input id="email" type="email" autocomplete="username" required></label>
+  <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+  <div class="row">
+    <button type="submit" id="loginBtn">Log in</button>
+    <button type="button" id="demoBtn">Use demo data</button>
+  </div>
+  <div class="msg" id="loginMsg" role="alert"></div>
+</form>
+
+<div id="app" hidden>
+  <div id="filters">
+    <div class="grp" id="presets" role="group" aria-label="Date range">
+      <button data-days="7">7 days</button>
+      <button data-days="30">30 days</button>
+      <button data-days="90">90 days</button>
+    </div>
+    <div class="grp">
+      <input type="date" id="from" aria-label="From"> to <input type="date" id="to" aria-label="To">
+    </div>
+    <div class="grp">
+      <label for="build">Build</label>
+      <select id="build"><option value="">All builds</option></select>
+    </div>
+    <div class="grp">
+      <label><input type="checkbox" id="demoToggle"> Demo data</label>
+    </div>
+    <span id="status" aria-live="polite"></span>
+  </div>
+  <main id="main"></main>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+// Paste the project URL and the anon public key here (Supabase: Project Settings, API).
+// The anon key is meant to be public; never paste the service_role key.
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+
+// Copied from scripts/data/clubs.gd (ORDER and SIDE): the map order of the clubs.
+const CLUB_ORDER = ["impulse", "symphony", "quiz", "pioneers", "eightbit", "eclipse", "food",
+  "chhaya", "film", "zense", "vinci", "debsoc", "parvaaz"];
+const SIDE_CLUBS = ["sigchi", "turiya", "mosfit", "prayas", "quantum", "genesys", "alfaaz", "leanin", "aikyam",
+  "squareone", "gdsc", "algo", "ecell", "synergy", "chess", "sports", "basketball", "volleyball", "tennis"];
+const CHARACTERS = ["aarpeet", "ivan", "dhulli", "gupta", "betala", "kaushal", "modi", "sachan", "nikunj", "kanav",
+  "jayant", "tyagi", "nirbhay", "gary", "mittal", "antala", "pratham", "suryans", "bhavya", "sodhi", "gathik", "batra"];
+const RARITY_ORDER = ["common", "uncommon", "rare", "epic", "legendary"];
+const RARITY_COLORS = ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7"];
+const LENGTH_BUCKETS = ["<1", "1-5", "5-15", "15-30", "30-60", "60+"];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const $ = (id) => document.getElementById(id);
+const sb = SUPABASE_URL && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const state = { from: null, to: null, build: "", demo: false, data: null, seq: 0 };
+
+// ---------------------------------------------------------------- small helpers
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v; else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+function s(tag, attrs = {}, text) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text != null) n.textContent = String(text);
+  return n;
+}
+const num = (v) => Number(v) || 0;
+const fmt = (v) => {
+  v = num(v);
+  if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+  if (Math.abs(v) >= 1e4) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+  return Math.round(v).toLocaleString("en-IN");
+};
+const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "n/a");
+const mins = (sec) => (sec == null ? "n/a" : sec < 60 ? Math.round(sec) + " s" : (sec / 60).toFixed(1) + " min");
+const nice = (s) => String(s ?? "?").toUpperCase();
+const iso = (d) => d.toISOString().slice(0, 10);
+function addDays(isoDay, n) { const d = new Date(isoDay + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
+function todayIST() { return iso(new Date(Date.now() + 5.5 * 3600e3)); }
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+// Bar with a 4px rounded data end and a square end on the baseline.
+function barPath(x, y, w, h, end) {
+  const r = Math.min(4, w / 2, h / 2);
+  if (w <= 0 || h <= 0) return "";
+  if (end === "top") return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  if (end === "right") return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+  return `M${x},${y}H${x + w}V${y + h}H${x}Z`;
+}
+function mark(node, tip) {
+  node.setAttribute("class", "mark");
+  node.setAttribute("tabindex", "0");
+  node.dataset.tip = tip;
+  return node;
+}
+
+// ---------------------------------------------------------------- tooltip
+const tip = $("tip");
+function showTip(target, x, y) {
+  const [value, ...rest] = target.dataset.tip.split("\n");
+  tip.replaceChildren(el("b", {}, value), el("span", {}, rest.join("\n")));
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(4, Math.min(innerWidth - w - 4, x + 14)) + "px";
+  tip.style.top = Math.max(4, y - h - 10 < 0 ? y + 18 : y - h - 10) + "px";
+}
+document.addEventListener("pointermove", (e) => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (t) showTip(t, e.clientX, e.clientY); else tip.style.display = "none";
+});
+document.addEventListener("focusin", (e) => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (t) { const r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top); } else tip.style.display = "none";
+});
+document.addEventListener("focusout", () => { tip.style.display = "none"; });
+
+// ---------------------------------------------------------------- chart pieces
+function legend(series) {
+  return el("div", { class: "legend" }, ...series.map((x) => el("span", {}, el("i", { style: `background:${x.color}` }), x.name)));
+}
+function tableView(cols, rows) {
+  const t = el("table", {},
+    el("thead", {}, el("tr", {}, ...cols.map((c) => el("th", { class: c.n ? "n" : "" }, c.label)))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...cols.map((c) => el("td", { class: c.n ? "n" : "" }, c.get(r)))))));
+  return el("div", { class: "tbl-wrap" }, t);
+}
+function withTable(node, cols, rows) {
+  return [node, el("details", {}, el("summary", {}, "Table view"), tableView(cols, rows))];
+}
+function empty() { return el("div", { class: "empty" }, "No events in this range yet."); }
+
+// Vertical columns over categories; series stack bottom-up.
+function columns(box, { cats, series, height = 200 }) {
+  const W = Math.max(280, box.clientWidth || 400), L = 44, R = 8, T = 10, B = 24, H = height;
+  const totals = cats.map((_, i) => series.reduce((a, x) => a + num(x.values[i]), 0));
+  const step = niceMax(Math.max(...totals, 4) / 4), ticks = Math.max(1, Math.ceil(Math.max(...totals, 1) / step)), max = step * ticks;
+  const svg = s("svg", { width: W, height: H + T + B, viewBox: `0 0 ${W} ${H + T + B}`, role: "img" });
+  for (let k = 0; k <= ticks; k++) {
+    const y = T + H - (H * k) / ticks;
+    svg.append(s("line", { class: "gl", x1: L, x2: W - R, y1: y, y2: y }));
+    svg.append(s("text", { x: L - 6, y: y + 5, "text-anchor": "end" }, fmt(step * k)));
+  }
+  const band = (W - L - R) / cats.length, bw = Math.max(1, Math.min(24, band - 2));
+  const every = Math.ceil((Math.max(...cats.map((c) => c.length)) * 8 + 8) / band);
+  cats.forEach((c, i) => {
+    const x = L + i * band + (band - bw) / 2;
+    let y = T + H;
+    const segs = series.map((x2) => num(x2.values[i]));
+    const top = segs.reduce((last, v, j) => (v > 0 ? j : last), -1);
+    segs.forEach((v, j) => {
+      if (v <= 0) return;
+      const h = (H * v) / max, gap = j < top ? 2 : 0;
+      const tipText = `${fmt(v)} ${series[j].name.toLowerCase()}\n${c}` + (series.length > 1 ? `\ntotal ${fmt(totals[i])}` : "");
+      svg.append(mark(s("path", { d: barPath(x, y - h + gap, bw, h - gap, j === top ? "top" : ""), fill: series[j].color }), tipText));
+      y -= h;
+    });
+    if (i % every === 0) svg.append(s("text", { x: x + bw / 2, y: T + H + 18, "text-anchor": "middle" }, c));
+  });
+  box.replaceChildren(svg);
+}
+
+// Horizontal bars, one row per category; series stack left to right, or sit side by side when grouped.
+function hbars(box, { cats, series, grouped = false, labelW = 110, total = true, totalText }) {
+  const W = Math.max(280, box.clientWidth || 400), R = 54, rowH = grouped ? 12 * series.length + 10 : 22;
+  const sums = cats.map((_, i) => series.reduce((a, x) => a + num(x.values[i]), 0));
+  const max = Math.max(1, ...(grouped ? series.flatMap((x) => x.values.map(num)) : sums));
+  const plotW = W - labelW - R;
+  const svg = s("svg", { width: W, height: cats.length * rowH + 4, viewBox: `0 0 ${W} ${cats.length * rowH + 4}`, role: "img" });
+  svg.append(s("line", { class: "gl", x1: labelW, x2: labelW, y1: 0, y2: cats.length * rowH }));
+  cats.forEach((c, i) => {
+    const y0 = i * rowH + 3;
+    svg.append(s("text", { x: labelW - 8, y: y0 + rowH / 2 + 3, "text-anchor": "end" }, c));
+    if (grouped) {
+      series.forEach((x, j) => {
+        const v = num(x.values[i]), w = (plotW * v) / max, y = y0 + j * 12;
+        if (v > 0) svg.append(mark(s("path", { d: barPath(labelW, y, w, 10, "right"), fill: x.color }), `${fmt(v)} ${x.name.toLowerCase()}\n${c}`));
+        svg.append(s("text", { x: labelW + w + 4, y: y + 10, class: "val" }, fmt(v)));
+      });
+      return;
+    }
+    let x = labelW;
+    const segs = series.map((x2) => num(x2.values[i]));
+    const last = segs.reduce((l, v, j) => (v > 0 ? j : l), -1);
+    segs.forEach((v, j) => {
+      if (v <= 0) return;
+      const w = (plotW * v) / max, gap = j < last ? 2 : 0;
+      svg.append(mark(s("path", { d: barPath(x, y0 + 2, w - gap, rowH - 8, j === last ? "right" : ""), fill: series[j].color }),
+        `${fmt(v)} ${series[j].name.toLowerCase()} (${pct(v, sums[i])})\n${c}`));
+      x += w;
+    });
+    if (total) svg.append(s("text", { x: x + 4, y: y0 + rowH / 2 + 3, class: "val" }, totalText ? totalText(i) : fmt(sums[i])));
+  });
+  box.replaceChildren(svg);
+}
+
+// One whole split into parts (tall segmented bar), shares printed inside when they fit.
+function segbar(box, parts) {
+  const W = Math.max(280, box.clientWidth || 400), H = 28, tot = parts.reduce((a, p) => a + p.value, 0) || 1;
+  const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img" });
+  let x = 0;
+  parts.forEach((p, i) => {
+    if (p.value <= 0) return;
+    const w = (W * p.value) / tot, g = i < parts.length - 1 ? 2 : 0;
+    svg.append(mark(s("rect", { x, y: 0, width: Math.max(0, w - g), height: H, rx: 4, fill: p.color }), `${fmt(p.value)} ${p.unit}\n${p.name}, ${pct(p.value, tot)}`));
+    const label = pct(p.value, tot);
+    if (w > label.length * 9 + 12) svg.append(s("text", { x: x + 6, y: 20, style: "fill:#ffffff" }, label));
+    x += w;
+  });
+  box.replaceChildren(svg);
+}
+
+function minibar(v, max, text) {
+  return el("div", { class: "minibar" }, el("span", { style: `width:${max ? Math.max(1, (80 * v) / max) : 0}px` }), text);
+}
+function tile(label, value, note, hero) {
+  return el("div", { class: "tile" + (hero ? " hero" : "") }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), note ? el("div", { class: "note" }, note) : null);
+}
+// _draw runs after the card is in the page, so each chart can read its own width.
+function card(title, question, build, wide) {
+  const box = el("div", { class: "chart" });
+  const c = el("section", { class: "card" + (wide ? " wide" : "") }, el("h2", {}, title), el("div", { class: "sub" }, question), box);
+  c._draw = () => { const out = build(box); if (out) box.replaceWith(...[].concat(out)); };
+  return c;
+}
+
+// ---------------------------------------------------------------- the dashboard
+function render(d) {
+  state.data = d;
+  const main = $("main");
+  const k = d.kpis || {}, r = d.retention || {}, e = d.economy || {};
+  const nr = e.new_runs || {};
+
+  const days = [];
+  for (let day = state.from; day <= state.to; day = addDays(day, 1)) days.push(day);
+  const byDay = Object.fromEntries((d.daily || []).map((x) => [x.day, x]));
+  const dayRows = days.map((day) => ({ day, ...(byDay[day] || { players: 0, sessions: 0, new_players: 0, returning_players: 0 }) }));
+
+  const tiles = el("div", { class: "tiles" },
+    tile("Players", fmt(k.players), `${fmt(k.sessions)} sessions`, true),
+    tile("Median session", mins(k.median_session_s), "time from start to end"),
+    tile("Came back next day", pct(r.d1_back, r.d1_players), `D1, of ${fmt(r.d1_players)} players old enough`),
+    tile("Came back after a week", pct(r.d7_back, r.d7_players), `D7+, of ${fmt(r.d7_players)} players old enough`),
+    tile("Sessions with an SDC", pct(k.warned_sessions, k.sessions), `${fmt(k.warned_sessions)} sessions`),
+    tile("Sessions expelled", pct(k.expelled_sessions, k.sessions), `${fmt(k.expelled_sessions)} sessions`));
+
+  const cards = [];
+
+  cards.push(card("PLAYERS PER DAY", "New players (first day ever) and returning players, India time.", (box) => {
+    if (!d.daily || !d.daily.length) return empty();
+    const series = [
+      { name: "New", color: css("--s1"), values: dayRows.map((x) => x.new_players) },
+      { name: "Returning", color: css("--s2"), values: dayRows.map((x) => x.returning_players) }];
+    box.before(legend(series));
+    columns(box, { cats: days.map((x) => x.slice(5)), series });
+    return withTable(box, [{ label: "Day", get: (x) => x.day }, { label: "Players", n: 1, get: (x) => x.players },
+      { label: "New", n: 1, get: (x) => x.new_players }, { label: "Returning", n: 1, get: (x) => x.returning_players },
+      { label: "Sessions", n: 1, get: (x) => x.sessions }], dayRows.filter((x) => x.sessions));
+  }, true));
+
+  cards.push(card("SESSION LENGTH", "Minutes in one sitting. Many short sessions mean players leave early.", (box) => {
+    const by = Object.fromEntries((d.session_lengths || []).map((x) => [x.bucket, num(x.sessions)]));
+    const vals = LENGTH_BUCKETS.map((_, i) => by[i] || 0);
+    if (!vals.some(Boolean)) return empty();
+    columns(box, { cats: LENGTH_BUCKETS, series: [{ name: "Sessions", color: css("--accent"), values: vals }] });
+    return withTable(box, [{ label: "Minutes", get: (i) => LENGTH_BUCKETS[i] }, { label: "Sessions", n: 1, get: (i) => vals[i] }], vals.map((_, i) => i));
+  }));
+
+  cards.push(card("PLATFORM", "Where people play: browser, browser on a touch screen, or the Windows build.", (box) => {
+    const p = d.platforms || [];
+    if (!p.length) return empty();
+    const colors = { web: css("--s1"), "web-touch": css("--s2"), windows: css("--s3") };
+    const parts = p.map((x) => ({ name: x.platform, value: num(x.sessions), unit: "sessions", color: colors[x.platform] || css("--none") }));
+    box.before(legend(parts));
+    segbar(box, parts);
+    return withTable(box, [{ label: "Platform", get: (x) => x.platform }, { label: "Sessions", n: 1, get: (x) => x.sessions },
+      { label: "Players", n: 1, get: (x) => x.players }], p);
+  }));
+
+  cards.push(card("CLUB FUNNEL", "Each club in map order: how visits end. No result means the session closed mid-club.", (box) => {
+    const by = Object.fromEntries((d.clubs || []).map((x) => [x.club, x]));
+    const ids = [...CLUB_ORDER, ...SIDE_CLUBS.filter((c) => by[c]), ...Object.keys(by).filter((c) => !CLUB_ORDER.includes(c) && !SIDE_CLUBS.includes(c))];
+    if (!(d.clubs || []).length) return empty();
+    const row = (c) => by[c] || { started: 0, won: 0, lost: 0, quit: 0, median_s: null };
+    const open = (c) => Math.max(0, num(row(c).started) - num(row(c).won) - num(row(c).lost) - num(row(c).quit));
+    const series = [
+      { name: "Won", color: css("--s1"), values: ids.map((c) => row(c).won) },
+      { name: "Lost", color: css("--s2"), values: ids.map((c) => row(c).lost) },
+      { name: "Quit", color: css("--s3"), values: ids.map((c) => row(c).quit) },
+      { name: "No result", color: css("--none"), values: ids.map(open) }];
+    box.before(legend(series));
+    hbars(box, { cats: ids.map((c) => (SIDE_CLUBS.includes(c) ? "+" : "") + nice(c)), series, totalText: (i) => `${fmt(row(ids[i]).started)} in` });
+    return withTable(box, [{ label: "Club", get: (c) => nice(c) }, { label: "Started", n: 1, get: (c) => row(c).started },
+      { label: "Won", n: 1, get: (c) => row(c).won }, { label: "Lost", n: 1, get: (c) => row(c).lost },
+      { label: "Quit", n: 1, get: (c) => row(c).quit }, { label: "Win rate", n: 1, get: (c) => pct(row(c).won, num(row(c).won) + num(row(c).lost) + num(row(c).quit)) },
+      { label: "Median time", n: 1, get: (c) => mins(row(c).median_s) }], ids);
+  }, true));
+
+  cards.push(card("SDC AND EXPULSIONS", "Where Attendance hits 0 (an SDC warning) and where the third one expels the player.", (box) => {
+    const rows = (d.sdc || []).slice(0, 15);
+    if (!rows.length) return empty();
+    const series = [{ name: "SDC warnings", color: css("--s1"), values: rows.map((x) => x.warnings) },
+      { name: "Expelled", color: css("--s2"), values: rows.map((x) => x.expelled) }];
+    box.before(legend(series));
+    hbars(box, { cats: rows.map((x) => nice(x.where)), series, grouped: true });
+    return withTable(box, [{ label: "Where", get: (x) => nice(x.where) }, { label: "Warnings", n: 1, get: (x) => x.warnings },
+      { label: "Expelled", n: 1, get: (x) => x.expelled }], rows);
+  }));
+
+  cards.push(card("CHARACTERS", "Who players pick, and how often that character wins a club it finishes.", () => {
+    const rows = d.characters || [];
+    if (!rows.length) return empty();
+    const maxPick = Math.max(...rows.map((x) => num(x.picks)));
+    const unpicked = CHARACTERS.filter((c) => !rows.some((x) => x.character === c));
+    return [tableView([
+      { label: "Character", get: (x) => nice(x.character) },
+      { label: "Picks", get: (x) => minibar(num(x.picks), maxPick, fmt(x.picks)) },
+      { label: "Club win rate", get: (x) => minibar(num(x.won), num(x.club_ends), pct(x.won, x.club_ends)) },
+      { label: "Expelled", n: 1, get: (x) => pct(x.expelled, x.sessions) }], rows),
+      unpicked.length ? el("div", { class: "sub" }, "Never picked: " + unpicked.map(nice).join(", ")) : null];
+  }));
+
+  cards.push(card("BP ECONOMY", "Badmosi Points earned and spent. Earned is counted on new runs only, which start at 0 BP.", (box) => {
+    const sinks = e.sinks || [];
+    const tilesBP = el("div", { class: "tiles" },
+      tile("Earned, new runs", fmt(nr.earned), `${fmt(nr.sessions)} runs, ${fmt(nr.sessions ? nr.earned / nr.sessions : 0)} each`),
+      tile("Spent, new runs", fmt(nr.spent), pct(nr.spent, nr.earned) + " of earned"),
+      tile("Reached 3000 BP", pct(e.reached_3000, k.players), `${fmt(e.reached_3000)} players, enough for the extinguisher`),
+      tile("Bought extinguisher", fmt(e.bought_extinguisher), "players"));
+    box.before(tilesBP);
+    if (!sinks.length) return empty();
+    const names = { shop: "Shops", chest: "Chests", skill: "Skills" };
+    hbars(box, { cats: sinks.map((x) => names[x.sink] || x.sink), series: [{ name: "BP spent", color: css("--accent"), values: sinks.map((x) => x.bp) }], labelW: 70 });
+    const top = e.top_purchases || [];
+    const maxN = Math.max(1, ...top.map((x) => num(x.n)));
+    return [box, el("div", { class: "sub" }, "Top purchases"), tableView([
+      { label: "Item", get: (x) => nice(x.item) }, { label: "Shop", get: (x) => nice(x.shop) },
+      { label: "Bought", get: (x) => minibar(num(x.n), maxN, fmt(x.n)) }, { label: "BP", n: 1, get: (x) => fmt(x.bp) }], top)];
+  }));
+
+  cards.push(card("CHEST GAMBLE", "What each chest pays out, by rarity. Brighter blue is rarer.", (box) => {
+    const rows = d.chests || [];
+    if (!rows.length) return empty();
+    const chests = [...new Set(rows.map((x) => x.chest))];
+    const rar = [...new Set(rows.map((x) => x.rarity))].sort((a, b) => (RARITY_ORDER.indexOf(a) + 99) % 99 - (RARITY_ORDER.indexOf(b) + 99) % 99);
+    const series = rar.map((r) => ({ name: nice(r), color: RARITY_COLORS[RARITY_ORDER.indexOf(r)] || css("--none"),
+      values: chests.map((c) => num((rows.find((x) => x.chest === c && x.rarity === r) || {}).n)) }));
+    box.before(legend(series));
+    hbars(box, { cats: chests.map(nice), series });
+    return withTable(box, [{ label: "Chest", get: (x) => nice(x.chest) }, { label: "Rarity", get: (x) => nice(x.rarity) },
+      { label: "Opened", n: 1, get: (x) => x.n }, { label: "BP paid", n: 1, get: (x) => fmt(x.bp) }], rows);
+  }));
+
+  cards.push(card("DIALOGUE CHOICES", "Which answer players pick at each conversation, busiest first, with the Badmosi meter values sent with it.", () => {
+    const rows = d.dialogue || [];
+    if (!rows.length) return empty();
+    let n = 0, g = 0, h = 0, f = 0;
+    for (const x of rows) { const c = num(x.n); n += c; g += num(x.good) * c; h += num(x.helpful) * c; f += num(x.fun) * c; }
+    const meter = el("div", { class: "tiles" },
+      tile("Avg GOOD", n ? (g / n).toFixed(1) : "n/a"), tile("Avg HELPFUL", n ? (h / n).toFixed(1) : "n/a"), tile("Avg FUN", n ? (f / n).toFixed(1) : "n/a"));
+    const nodes = {};
+    for (const x of rows) (nodes[x.npc + " / " + x.node] ||= []).push(x);
+    const list = Object.entries(nodes).map(([key, xs]) => ({ key, xs, total: xs.reduce((a, x) => a + num(x.n), 0) }))
+      .sort((a, b) => b.total - a.total).slice(0, 10);
+    const flat = list.flatMap((nd) => nd.xs.sort((a, b) => num(b.n) - num(a.n)).map((x, i) => ({ ...x, key: i ? "" : nd.key, total: nd.total })));
+    return [meter, tableView([
+      { label: "NPC / node", get: (x) => nice(x.key) }, { label: "Choice", get: (x) => x.choice },
+      { label: "Share", get: (x) => minibar(num(x.n), x.total, pct(x.n, x.total)) },
+      { label: "G/H/F", n: 1, get: (x) => [x.good, x.helpful, x.fun].map((v) => num(v).toFixed(1)).join(" / ") }], flat)];
+  }, true));
+
+  cards.push(card("QUESTS", "Players who started each quest, and how many finished it.", () => {
+    const rows = d.quests || [];
+    if (!rows.length) return empty();
+    return tableView([{ label: "Quest", get: (x) => nice(x.quest) }, { label: "Started", n: 1, get: (x) => x.started },
+      { label: "Done", get: (x) => minibar(num(x.done), num(x.started), pct(x.done, x.started)) },
+      { label: "Failed", n: 1, get: (x) => x.failed }], rows);
+  }));
+
+  cards.push(card("OPTION CHANGES", "Settings players change. A setting many people switch off may need a new default.", () => {
+    const rows = d.options || [];
+    if (!rows.length) return empty();
+    const max = Math.max(...rows.map((x) => num(x.n)));
+    return tableView([{ label: "Setting", get: (x) => x.key }, { label: "Set to", get: (x) => x.value },
+      { label: "Times", get: (x) => minibar(num(x.n), max, fmt(x.n)) }], rows);
+  }));
+
+  cards.push(card("ALL EVENTS", "Every event type received in this range. A missing row means the game is not sending it.", () => {
+    const rows = d.events || [];
+    if (!rows.length) return empty();
+    return tableView([{ label: "Event", get: (x) => x.event }, { label: "Rows", n: 1, get: (x) => fmt(x.n) }], rows);
+  }));
+
+  main.replaceChildren(tiles, el("div", { class: "grid" }, ...cards));
+  for (const c of cards) c._draw();
+
+  const sel = $("build"), keep = state.build;
+  sel.replaceChildren(el("option", { value: "" }, "All builds"), ...(d.builds || []).map((b) => el("option", { value: b }, b)));
+  sel.value = keep;
+}
+
+// ---------------------------------------------------------------- demo data (same shape as dashboard_stats)
+function demoStats(from, to, build) {
+  let seed = [...(from + to + build)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  const scale = build ? 0.5 : 1;
+  const daily = days.map((day, i) => {
+    const nw = Math.round((ri(4, 14) + i * 0.3) * scale), ret = Math.round(ri(1, 8) * scale + i * 0.2);
+    return { day, players: nw + ret, sessions: Math.round((nw + ret) * 1.4), new_players: nw, returning_players: ret };
+  });
+  const players = daily.reduce((a, x) => a + x.new_players, 0) + ri(5, 20);
+  const sessions = daily.reduce((a, x) => a + x.sessions, 0);
+  let left = sessions * 0.9;
+  const clubs = [...CLUB_ORDER, "chess", "gdsc"].map((club, i) => {
+    const started = Math.round(left);
+    left *= i < 13 ? 0.82 : 0.3;
+    const won = Math.round(started * (0.45 + rnd() * 0.25)), lost = Math.round(started * 0.22), quit = Math.round(started * 0.06);
+    return { club, started, won, lost, quit, median_s: ri(60, 260) };
+  });
+  const sdc = ["impulse", "quiz", "eclipse", "hub", "debsoc", "film"].map((w) => ({ where: w, warnings: ri(5, 80), expelled: ri(0, 20) }))
+    .sort((a, b) => b.warnings - a.warnings);
+  const characters = CHARACTERS.slice(0, 18).map((c) => {
+    const picks = ri(2, 60), club_ends = picks * ri(3, 8);
+    return { character: c, picks, sessions: picks, won: Math.round(club_ends * (0.4 + rnd() * 0.35)), club_ends, expelled: ri(0, Math.ceil(picks / 4)) };
+  }).sort((a, b) => b.picks - a.picks);
+  const dialogue = [["anna", "greet", ["Order chai", "Crack a joke", "Ask about the Admin"]],
+    ["batra", "audition", ["Dance anyway", "Fake an injury", "Bring Betala", "Walk off"]],
+    ["mittal", "backout", ["Call it out", "Cover for him", "Laugh"]]]
+    .flatMap(([npc, node, choices]) => choices.map((choice) => ({ npc, node, choice, n: ri(4, 90), good: rnd() * 4 - 1, helpful: rnd() * 3, fun: rnd() * 3 })));
+  const top = [["samosa", 40], ["chai", 20], ["hoodie", 400], ["extinguisher", 3000], ["notes", 150]]
+    .map(([item, p]) => { const n = item === "extinguisher" ? ri(1, 9) : ri(10, 120); return { item, shop: "bhaskara", n, bp: n * p }; })
+    .sort((a, b) => b.n - a.n);
+  const earned = Math.round(players * ri(900, 1500));
+  return {
+    range: { from, to, build: build || null }, builds: ["d4e5f6", "a1b2c3"],
+    kpis: { players, sessions, median_session_s: ri(600, 1700), warned_sessions: Math.round(sessions * 0.4), expelled_sessions: Math.round(sessions * 0.12) },
+    daily,
+    session_lengths: [ri(5, 30), ri(10, 40), ri(30, 70), ri(30, 70), ri(10, 40), ri(2, 15)].map((s2, bucket) => ({ bucket, sessions: Math.round(s2 * scale) })),
+    retention: { d1_players: players - 10, d1_back: Math.round((players - 10) * 0.28), d7_players: players - 40, d7_back: Math.round((players - 40) * 0.11) },
+    clubs, sdc, characters,
+    economy: {
+      sinks: [{ sink: "shop", n: ri(100, 300), bp: ri(20000, 60000) }, { sink: "chest", n: ri(50, 200), bp: ri(8000, 30000) }, { sink: "skill", n: ri(20, 90), bp: ri(5000, 20000) }],
+      top_purchases: top,
+      new_runs: { sessions: players, earned, spent: Math.round(earned * 0.7) },
+      reached_3000: Math.round(players * 0.18), bought_extinguisher: top.find((x) => x.item === "extinguisher").n,
+    },
+    chests: ["wooden", "golden"].flatMap((chest) => ["common", "rare", "epic", "legendary"].map((rarity, i) => ({ chest, rarity, n: Math.round(ri(30, 80) / (i + 1) ** 1.5), bp: 0 }))),
+    dialogue,
+    quests: [["lost_id", 0.7], ["impulse_audition", 0.4], ["backout", 0.2]].map(([quest, r]) => { const started = ri(20, 90); return { quest, started, done: Math.round(started * r), failed: Math.round(started * 0.1) }; }),
+    platforms: [{ platform: "web", sessions: Math.round(sessions * 0.6), players: Math.round(players * 0.6) },
+      { platform: "web-touch", sessions: Math.round(sessions * 0.25), players: Math.round(players * 0.25) },
+      { platform: "windows", sessions: Math.round(sessions * 0.15), players: Math.round(players * 0.15) }],
+    options: [{ key: "crt", value: "false", n: ri(10, 60) }, { key: "music_volume", value: "0", n: ri(5, 30) }, { key: "screen_shake", value: "false", n: ri(3, 20) }, { key: "analytics", value: "false", n: ri(1, 6) }],
+    events: ["club_start", "club_end", "session_start", "session_end", "purchase", "dialogue_choice", "sdc_warning", "chest_open", "quest", "option_changed"].map((event, i) => ({ event, n: Math.round(sessions * 6 / (i + 1)) })),
+  };
+}
+
+// ---------------------------------------------------------------- loading and controls
+async function load() {
+  const seq = ++state.seq;
+  document.body.classList.add("loading");
+  $("status").textContent = "Loading...";
+  try {
+    let d;
+    if (state.demo) d = demoStats(state.from, state.to, state.build);
+    else {
+      const res = await sb.rpc("dashboard_stats", { p_from: state.from, p_to: state.to, p_build: state.build || null });
+      if (res.error) throw res.error;
+      d = res.data;
+    }
+    if (seq !== state.seq) return;
+    render(d);
+    $("status").textContent = `${state.from} to ${state.to}` + (state.build ? `, build ${state.build}` : "");
+  } catch (err) {
+    if (seq === state.seq) $("status").textContent = "Could not load: " + (err.message || err);
+  } finally {
+    if (seq === state.seq) document.body.classList.remove("loading");
+  }
+}
+function setRange(from, to) {
+  state.from = from; state.to = to;
+  $("from").value = from; $("to").value = to;
+  for (const b of $("presets").children) b.classList.toggle("on", addDays(to, 1 - Number(b.dataset.days)) === from && to === todayIST());
+  load();
+}
+function showApp(demo) {
+  state.demo = demo;
+  $("login").hidden = true; $("app").hidden = false;
+  $("demoToggle").checked = demo; $("demoBanner").hidden = !demo;
+  $("signOut").hidden = demo;
+  $("demoToggle").disabled = !sb;
+  const t = todayIST();
+  setRange(addDays(t, -29), t);
+}
+function showLogin(msg) {
+  $("app").hidden = true; $("login").hidden = false; $("signOut").hidden = true; $("demoBanner").hidden = true;
+  $("loginMsg").textContent = msg || (sb ? "" : "No Supabase project set in this page yet. Demo data still works.");
+  $("loginBtn").disabled = !sb;
+}
+
+$("presets").addEventListener("click", (e) => {
+  const days = Number(e.target.dataset && e.target.dataset.days);
+  if (days) { const t = todayIST(); setRange(addDays(t, 1 - days), t); }
+});
+for (const id of ["from", "to"]) $(id).addEventListener("change", () => {
+  const f = $("from").value, t = $("to").value;
+  if (f && t && f <= t) setRange(f, t);
+});
+$("build").addEventListener("change", (e) => { state.build = e.target.value; load(); });
+$("demoToggle").addEventListener("change", async (e) => {
+  if (e.target.checked) { showApp(true); return; }
+  const { data } = await sb.auth.getSession();
+  if (data.session) showApp(false); else showLogin();
+});
+$("demoBtn").addEventListener("click", () => showApp(true));
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginMsg").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
+  if (error) $("loginMsg").textContent = error.message; else showApp(false);
+});
+$("signOut").addEventListener("click", async () => { await sb.auth.signOut(); showLogin(); });
+let lastW = innerWidth;
+addEventListener("resize", () => {
+  clearTimeout(window._rz);
+  window._rz = setTimeout(() => { if (state.data && innerWidth !== lastW) { lastW = innerWidth; render(state.data); } }, 150);
+});
+
+(async () => {
+  if (new URLSearchParams(location.search).has("demo")) return showApp(true);
+  if (!sb) return showLogin();
+  const { data } = await sb.auth.getSession();
+  if (data.session) showApp(false); else showLogin();
+})();
+</script>
+</body>
+</html>
