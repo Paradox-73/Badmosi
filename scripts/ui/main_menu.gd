@@ -15,6 +15,7 @@ func _ready() -> void:
 		{"text": "SPEEDRUN", "on": _speedrun},
 		{"text": "HOW TO PLAY", "on": func(): Game.goto("how_to_play")},
 		{"text": "CLUB SELECT", "on": func(): Game.goto("club_select")},
+		{"text": "ACHIEVEMENTS", "on": func(): Game.goto("achievements")},
 		{"text": "OPTIONS", "on": func(): Game.goto("options")},
 		{"text": "RHYTHM CALIBRATION", "on": func(): Game.goto("calibrate")},
 		{"text": "CREDITS", "on": func(): Game.goto("credits")},
@@ -22,6 +23,7 @@ func _ready() -> void:
 	if OS.get_name() != "Web":
 		items.append({"text": "QUIT", "on": func(): Analytics.quit()})
 	menu = MenuList.new(items, 170)
+	menu.row_h = 11   # ten rows still clear the key hints at the bottom
 	menu.position = Vector2(Px.W / 2.0, 92)
 	menu.back.connect(func(): Game.goto("title"))
 	if not Game.has_save():

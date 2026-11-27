@@ -27,6 +27,13 @@ var sabotage_t := randf_range(10.0, 16.0)   # seconds to the Admin's next sabota
 var dark_t := 0.0      # light outage
 var wifi_t := 0.0      # wifi down: no specials
 var _special_ready := false
+var backout_used := false   # Mittal backs out once per fight
+var combo := 0              # hits landed in a row, broken by a hit taken or 2 s idle
+var combo_t := 0.0
+var best_combo := 0
+var _lost0 := 0.0           # Attendance lost before this fight, for UNTOUCHABLE
+
+const COMBO_WORDS := {5: "NICE!", 10: "BADMOS!", 15: "UNSTOPPABLE!", 20: "PURE BADMOSI!", 30: "LEGEND!"}
 
 const SABOTAGE := ["ceiling", "lift", "lights", "wifi", "fine", "extinguisher"]
 const FINES := ["RUNNING IN THE CORRIDOR", "LAUGHING TOO LOUD", "WRONG ID LANYARD", "BREATHING AFTER 11 PM", "UNAPPROVED HAPPINESS"]
@@ -78,6 +85,26 @@ func start() -> void:
 		delay += 0.15
 	banner("BEAT THE %s CREW, THEN %s STEPS IN" % [d.name, d.head])
 	Game.add_hype(int(Game.stat("hype")))
+	_lost0 = float(Game.tallies.get("att_lost", 0.0))
+
+
+## A landed hit adds to the combo. Every 5 hits shouts louder and climbs in pitch.
+func add_combo() -> void:
+	combo += 1
+	combo_t = 2.0
+	best_combo = maxi(best_combo, combo)
+	if combo >= 20:
+		Game.unlock("combo_20")
+	if COMBO_WORDS.has(combo) and player:
+		Fx.word(COMBO_WORDS[combo], player.center() + Vector2(0, -30), Px.C.pink if combo >= 15 else Px.C.gold, 16 if combo >= 10 else 8)
+		Audio.play("perfect", 0.0, 0.0, 1.0 + combo * 0.02)
+		if combo >= 10:
+			Fx.shake(2, 0.15)
+
+
+func break_combo() -> void:
+	combo = 0
+	combo_t = 0.0
 
 
 func _spawn_later(arch: String, cell: Vector2i, delay: float) -> void:
@@ -168,6 +195,10 @@ func on_boss_dead(b: Boss) -> void:
 		return
 	over = true
 	enemies.erase(b)
+	if float(Game.tallies.get("att_lost", 0.0)) - _lost0 < 0.01 and not Game.assist_invincible:
+		Game.unlock("untouchable")
+	if club == "admin" and Game.equipped.get("weapon", "") == "fire_extinguisher":
+		Game.unlock("fire_safety")
 	for e in enemies.duplicate():
 		if is_instance_valid(e) and not e.dead:
 			e.die()
@@ -318,8 +349,13 @@ func _process(delta: float) -> void:
 	if Fx.frozen() or get_tree().paused:
 		return
 	delta = Fx.dt(delta)
+	var foe := delta * Fx.foe_k   # throws and shockwaves run on enemy time
 	if Game.attendance < 35.0 and not over:
 		Audio.urge((35.0 - Game.attendance) / 25.0)
+	if combo_t > 0.0:
+		combo_t -= delta
+		if combo_t <= 0.0:
+			combo = 0
 	var ready := Game.hype >= int(Game.current_special().cost)
 	if ready and not _special_ready and player and not over:
 		Fx.word("SPECIAL READY: L", player.center() + Vector2(0, -26), Px.C.gold)
@@ -338,8 +374,8 @@ func _process(delta: float) -> void:
 					e.shielded = true
 	# Projectiles.
 	for p in projectiles:
-		p.pos += p.vel * delta
-		p.t += delta
+		p.pos += p.vel * foe
+		p.t += foe
 		if room.is_solid(room.cell_of(p.pos)) or p.t > 5.0:
 			p.dead = true
 			Fx.burst(p.pos, [p.color], 3, null, 0, 30.0)
@@ -360,7 +396,7 @@ func _process(delta: float) -> void:
 	hazards = hazards.filter(func(h): return h.t > 0.0)
 	# Shockwaves.
 	for r in rings:
-		r.r += 130.0 * delta
+		r.r += 130.0 * (foe if r.hurts else delta)
 		if r.hurts and not r.hit:
 			var d := player.center().distance_to(r.c)
 			if absf(d - r.r) < 6.0:
@@ -423,6 +459,29 @@ class FightTop extends Node2D:
 					var d := Vector2(x + 2, y + 2).distance_to(pc)
 					if d > 40.0:
 						draw_rect(Rect2(x, y, 4, 4), Color(Px.C.dark, 0.95 if d > 56.0 else 0.6))
+		var slow := Fx.foe_amount()
+		if slow > 0.0:
+			# SLOWMO: a cold blue wash and dithered bars at the edges.
+			draw_rect(Rect2(0, Px.TOP, Px.W, Px.H - Px.TOP), Color(Px.C.cyan, 0.12 * slow))
+			for y in range(Px.TOP, Px.H, 2):
+				draw_rect(Rect2(0, y, 3, 1), Color(Px.C.cyan, 0.5 * slow))
+				draw_rect(Rect2(Px.W - 3, y, 3, 1), Color(Px.C.cyan, 0.5 * slow))
+			if Fx.foe_t > 0.0:
+				Px.text(self, "SLOWMO %.1f" % Fx.foe_t, Vector2(6, Px.TOP + 4), Px.C.cyan)
+		if fight.combo >= 2:
+			# The combo counter grows and warms up as the chain gets longer.
+			var size := 16 if fight.combo >= 10 else 8
+			var cc: Color = Px.C.white
+			if fight.combo >= 20:
+				cc = Px.C.pink if int(fight.combo_t * 10.0) % 2 == 0 else Px.C.red
+			elif fight.combo >= 10:
+				cc = Px.C.orange
+			elif fight.combo >= 5:
+				cc = Px.C.gold
+			var s := "%d HITS" % fight.combo
+			var bump := 1 if fight.combo_t > 1.85 else 0
+			Px.text(self, s, Vector2(Px.W - Px.text_w(s, size) - 6, Px.TOP + 18 - bump), cc, size)
+			Px.bar(self, Rect2(Px.W - 46, Px.TOP + 20 + (16 if size == 16 else 9), 40, 2), fight.combo_t / 2.0, cc)
 		if banner_t > 0.0 and banner_text != "":
 			var w := Px.text_w(banner_text) + 12
 			var rr := Rect2(Px.W / 2.0 - w / 2.0, Px.TOP + 4, w, 14)
