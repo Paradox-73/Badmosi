@@ -56,6 +56,7 @@ func _ready() -> void:
 	Game.sdc_warning.connect(_on_sdc)
 	Audio.play_music("hub")
 	_t0 = Time.get_ticks_msec()
+	_bp0 = Game.bp
 	_lost0 = float(Game.tallies.get("att_lost", 0.0))
 	Analytics.track("club_start", {"club": id, "first": "fight" if start_fight else "minigame"})
 	if Game.attendance <= 0.0:
@@ -87,7 +88,68 @@ func _intro() -> void:
 	dlg.pages = pages
 	Game.main.ui.add_child(dlg)
 	await dlg.finished
+	await _offer_bet()
 	_start_minigame()
+
+
+# ------------------------------------------------------------ the bet and the rewards
+
+var bet := 0          # BP staked on this club, 0 when none or already settled
+var bet_line := ""    # how the bet ended, for the rewards card
+var _bp0 := 0         # BP when the club opened
+
+
+## Double or nothing before the minigame: stake BP, and a straight win pays
+## it back twice. Failing or flipping the table loses it. NO BET is first, so J skips.
+func _offer_bet() -> void:
+	var opts := Chests.stakes(Game.bp)
+	if Game.practice or opts.is_empty():
+		return
+	var cp := CardPages.new()
+	cp.pages = [func(ci: Node2D, _t: float):
+		Px.panel(ci, Rect2(60, 34, 264, 104), Px.C.night, Px.C.gold)
+		Px.text_c(ci, "DOUBLE OR NOTHING?", Px.W / 2.0, 42, Px.C.gold, 16)
+		for i in 4:
+			Px.text_c(ci, ["STAKE BP ON THIS CLUB.", "WIN THE GAME STRAIGHT: GET DOUBLE BACK.",
+				"FAIL IT OR FLIP THE TABLE: IT'S GONE.", "YOUR BP: %d" % Game.bp][i], Px.W / 2.0, 72 + i * 12, Px.C.white if i < 3 else Px.C.gold)]
+	cp.choices = ["NO BET"] + opts.map(func(s): return "BET %d BP" % s)
+	Game.main.ui.add_child(cp)
+	var c: int = await cp.chosen
+	if c > 0:
+		bet = opts[c - 1]
+		Game.add_bp(-bet)
+		Audio.play("coin", 0.0)
+
+
+## Settles the bet once: how is "straight" for a straight win, anything else loses.
+func _settle_bet(how: String) -> void:
+	if bet <= 0:
+		return
+	var pay := Chests.bet_payout(bet, how)
+	if pay > 0:
+		var before := Game.bp
+		Game.add_bp(pay)
+		bet_line = "BET WON: +%d BP" % (Game.bp - before)
+	else:
+		bet_line = "BET LOST: -%d BP" % bet
+	bet = 0
+
+
+## The rewards card after a win: BP, the bet, a chest drop, and an upgrade to buy.
+func _rewards_lines(how: String) -> Array:
+	var lines := ["BP THIS CLUB: %+d   TOTAL: %d" % [Game.bp - _bp0, Game.bp]]
+	if bet_line != "":
+		lines.append(bet_line)
+	if not Game.practice and id != "admin" and randf() < (0.35 if how == "straight" else 0.2):
+		Game.flags["chest_drop"] = true
+		Game.save_run()
+		lines.append("CHEST DROP! IT WAITS OUTSIDE THE DOOR")
+	var up := Store.next_upgrade()
+	if up.is_empty():
+		lines.append_array(["NOTHING TO BUY YET.", "SAVE BP FOR SKILLS AND THE SHOPS"])
+	else:
+		lines.append_array(["UPGRADE: " + up[0], "AT " + up[1]])
+	return lines
 
 
 func _start_minigame() -> void:
@@ -129,6 +191,7 @@ func _process(delta: float) -> void:
 
 ## The F-it switch: the censored words, the minigame shatters, the fight starts.
 func _flip_table() -> void:
+	_settle_bet("flipped")
 	phase = "flipping"
 	Audio.stop_music()
 	var ov := FitOverlay.new()
@@ -173,6 +236,7 @@ func _watch_boss() -> void:
 
 
 func _on_game_finished(won: bool, acc: float) -> void:
+	_settle_bet("straight" if won else "lost")
 	if won:
 		var earned := int((210 + 490 * acc) * 1.5)
 		Game.add_bp(earned)
@@ -181,7 +245,7 @@ func _on_game_finished(won: bool, acc: float) -> void:
 		phase = "failed"
 		Audio.play("wrong", 0.0)
 		var cp := CardPages.new()
-		cp.pages = [CardPages.results_page("NOT QUITE", ["THE CLUB WAS NOT IMPRESSED.", "ACCURACY %d%%" % roundi(acc * 100)], false)]
+		cp.pages = [CardPages.results_page("NOT QUITE", ["THE CLUB WAS NOT IMPRESSED.", "ACCURACY %d%%" % roundi(acc * 100)] + ([bet_line] if bet_line != "" else []), false)]
 		cp.choices = ["TRY AGAIN", "FLIP THE TABLE (FIGHT)", "BACK TO HUB"]
 		Game.main.ui.add_child(cp)
 		var c: int = await cp.chosen
@@ -236,6 +300,7 @@ func _victory(how: String, lines: Array) -> void:
 		sem_up = Game.beat_club(id, how)
 	var cp := CardPages.new()
 	cp.pages.append(CardPages.results_page("CLUB BEATEN!", lines, true))
+	cp.pages.append(CardPages.results_page("REWARDS", _rewards_lines(how), true))
 	if id != "admin":
 		cp.pages.append(CardPages.card_page(id))
 	if Clubs.ALLIES.has(id):
@@ -335,6 +400,8 @@ func skip_club() -> void:
 		game.over = true
 	if fight:
 		fight.over = true
+	Game.bp += bet   # assists cost nothing: the stake comes back as it was
+	bet = 0
 	_victory("straight", ["CLUB SKIPPED (ASSIST)"])
 
 
