@@ -86,7 +86,7 @@ func _overwrite(n: int) -> void:
 func _load(n: int) -> void:
 	if Game.load_run(n):
 		Analytics.track("session_start", {"character": Game.character, "difficulty": Game.diff_name(), "slot": n,
-			"new_run": false, "touch": DisplayServer.is_touchscreen_available()})
+			"new_run": false, "touch": Analytics.touched})
 		Game.goto("hub")
 
 

@@ -24,13 +24,17 @@ func _process(_d: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, Px.W, Px.H), Px.C.ink)
-	Px.text_c(self, "OPTIONS", Px.W / 2.0, 10, Px.C.gold, 16)
+	UiChrome.header(self, "OPTIONS")
+	# Only the controls of the device in use.
 	var controls := [
 		"KEYS: J ATTACK/CONFIRM  K DASH/BACK  L SPECIAL  I SWITCH",
 		"HOLD F: FLIP THE TABLE   ESC OR P: PAUSE   F11: FULLSCREEN",
-		"PAD: A CONFIRM/DASH  B BACK/DODGE  X ATTACK  Y SPECIAL",
-		"RB SWITCH   HOLD LT+RT: FLIP THE TABLE   START: PAUSE",
 	]
+	if Game.pad:
+		controls = ["PAD: A CONFIRM/DASH  B BACK/DODGE  X ATTACK  Y SPECIAL",
+			"RB SWITCH   HOLD LT+RT: FLIP THE TABLE   START: PAUSE"]
+	elif Game.touch:
+		controls = ["TOUCH: A ATTACK/CONFIRM  B DASH/BACK  C SPECIAL  D SWITCH",
+			"HOLD FLIP: FLIP THE TABLE   II: PAUSE   TAP A ROW TO PICK IT"]
 	for i in controls.size():
-		Px.text_c(self, controls[i], Px.W / 2.0, 172 + i * 10, Px.C.steel, 8, true, true)
+		Px.text_c(self, controls[i], Px.W / 2.0, 180 + i * 10, Px.C.steel, 8, true, true)

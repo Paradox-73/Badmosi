@@ -134,7 +134,7 @@ func _draw() -> void:
 
 ## Width of s as drawn: on a pad, prompts read "HOLD LT+RT" instead of "HOLD F".
 func _w(s: String) -> int:
-	return Px.text_w(Game.pad_text(s) if Game.pad else s)
+	return Px.text_w(Game.hint(s))
 
 
 ## Cuts s to w pixels with ".." at the end. The minigame goal shares its row with the

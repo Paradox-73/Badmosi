@@ -22,6 +22,7 @@ var queue: Array = []
 var _session_t0 := 0
 var _flush_t := 0.0
 var _js_cb = null   # keeps the JavaScript visibility callback alive
+var touched := false   # set by TouchControls on the first touch: the platform becomes "web-touch"
 
 
 func _ready() -> void:
@@ -60,7 +61,7 @@ func player_id() -> String:
 
 func platform() -> String:
 	if OS.has_feature("web"):
-		return "web-touch" if DisplayServer.is_touchscreen_available() else "web"
+		return "web-touch" if touched else "web"
 	return OS.get_name().to_lower()
 
 

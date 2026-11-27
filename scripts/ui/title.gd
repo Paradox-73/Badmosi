@@ -98,5 +98,5 @@ func _draw() -> void:
 		var tex := Px.char_tex(look, "walk1" if bob == 0 else "idle")
 		draw_texture(tex, Vector2(8 + i * (Px.W - 24.0) / Roster.ORDER.size(), 150 - tex.get_height() - bob))
 	if int(t * 2.0) % 2 == 0:
-		Px.text_c(self, "PRESS ANY KEY", Px.W / 2.0, 166, Px.C.white)
+		Px.text_c(self, "PRESS ANY KEY TO START", Px.W / 2.0, 166, Px.C.white)
 	Px.text_c(self, "CONTAINS FLASHING LIGHTS. SEE OPTIONS.", Px.W / 2.0, 186, Px.C.steel)

@@ -156,8 +156,8 @@ func draw_card() -> void:
 	var fit := "HOLD F TO SAY " + Game.fit_words()
 	Px.text_c(self, fit, Px.W / 2.0, 158, Px.C.pink)
 	if not Game.opts.clean_text:
-		var shown := Game.pad_text(fit) if Game.pad else fit
-		var x0 := Px.W / 2.0 - Px.text_w(shown) / 2.0 + Px.text_w(Game.pad_text("HOLD F TO SAY F") if Game.pad else "HOLD F TO SAY F")
+		var shown := Game.hint(fit)
+		var x0 := Px.W / 2.0 - Px.text_w(shown) / 2.0 + Px.text_w(Game.hint("HOLD F TO SAY F"))
 		var cols := [Px.C.pink, Px.C.violet, Px.C.gold, Px.C.cyan]
 		for i in 6:
 			for j in 3:

@@ -20,7 +20,11 @@ const SCREENS := {
 	"how_to_play": "res://scripts/ui/how_to_play.gd",
 	"slots": "res://scripts/ui/save_slots.gd",
 	"achievements": "res://scripts/ui/achievements_screen.gd",
+	"loading": "res://scripts/ui/loading.gd",
+	"codex": "res://scripts/ui/codex.gd",
 }
+## Big screen changes go through the loading screen and its tip first.
+const LOADS_BEFORE := ["hub", "club", "opening", "ending"]
 
 var world: Node2D
 var fx_layer: Node2D
@@ -46,6 +50,7 @@ func _ready() -> void:
 	_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_frame.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_frame)
+	add_child(TouchControls.new())
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(Px.W, Px.H)
 	_vp.snap_2d_transforms_to_pixel = true
@@ -116,7 +121,10 @@ func _ready() -> void:
 		if a.begins_with("--equip="):   # wear an item from the start, for frame captures
 			Game.inventory[a.substr(8)] = 1
 			Game.equip(a.substr(8))
-	_swap(first, args)
+	if first == "title" and not _headless():
+		_swap("loading", {"next": "title"})
+	else:
+		_swap(first, args)
 
 
 func _overlay_rect(sh: Shader) -> ColorRect:
@@ -132,7 +140,15 @@ func _overlay_rect(sh: Shader) -> ColorRect:
 func change(name: String, args := {}) -> void:
 	if _busy:
 		return
+	if name in LOADS_BEFORE and not _headless():
+		args = {"next": name, "args": args}
+		name = "loading"
 	mosaic_transition(func(): _swap(name, args))
+
+
+## The headless checks step through screens frame by frame, so they skip the loading screen.
+func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"
 
 
 func _swap(name: String, args: Dictionary) -> void:

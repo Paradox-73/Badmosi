@@ -1,5 +1,5 @@
 extends Node2D
-## New game, Load game, Club select, Options, Credits, Quit.
+## New game, Load game, Speedrun, How to play, Codex, Club select, Options, Credits, Quit.
 
 var menu: MenuList
 var t := 0.0
@@ -14,6 +14,7 @@ func _ready() -> void:
 		{"text": "LOAD GAME", "on": func(): Game.goto("slots", {"mode": "load"}), "disabled": not Game.has_save()},
 		{"text": "SPEEDRUN", "on": _speedrun},
 		{"text": "HOW TO PLAY", "on": func(): Game.goto("how_to_play")},
+		{"text": "CODEX", "on": func(): Game.goto("codex")},
 		{"text": "CLUB SELECT", "on": func(): Game.goto("club_select")},
 		{"text": "ACHIEVEMENTS", "on": func(): Game.goto("achievements")},
 		{"text": "OPTIONS", "on": func(): Game.goto("options")},
@@ -24,7 +25,7 @@ func _ready() -> void:
 		items.append({"text": "QUIT", "on": func(): Analytics.quit()})
 	menu = MenuList.new(items, 170)
 	menu.row_h = 11   # ten rows still clear the key hints at the bottom
-	menu.position = Vector2(Px.W / 2.0, 92)
+	menu.position = Vector2(Px.W / 2.0, 80)
 	menu.back.connect(func(): Game.goto("title"))
 	if not Game.has_save():
 		menu.sel = 0
@@ -41,7 +42,6 @@ func _new_game() -> void:
 	], 170)
 	diff_menu.title = "CHOOSE YOUR RESOLUTION"
 	diff_menu.sel = 1
-	diff_menu.position = Vector2(Px.W / 2.0, 92)
 	diff_menu.back.connect(func():
 		diff_menu.queue_free()
 		menu.visible = true
@@ -69,7 +69,8 @@ func _draw() -> void:
 	preload("res://scripts/ui/title.gd").draw_skyline(self, t, 200)
 	Px.text_c(self, "BADMOSI", Px.W / 2.0, 24, Px.C.gold, 24)
 	Px.text_c(self, "A PIXEL ADVENTURE AT IIIT-B", Px.W / 2.0, 52, Px.C.steel)
+	UiChrome.panel(self, Rect2(Px.W / 2.0 - 90, 74, 180, 128))   # keeps the rows readable over the skyline
 	if diff_menu and is_instance_valid(diff_menu):
 		var lines := ["HD: HALF DAMAGE, WIDER WINDOWS, MORE TIME", "SD: AS DESIGNED", "8-BIT: HARDER, MORE ENEMIES, TORCH GUARDS"]
 		Px.text_c(self, lines[diff_menu.sel], Px.W / 2.0, 150, Px.C.mist)
-	Px.text_c(self, "J/ENTER: SELECT   K/ESC: BACK   ARROWS/WASD: MOVE", Px.W / 2.0, Px.H - 10, Px.C.slate)
+	UiChrome.footer(self, "J: SELECT   K: BACK   ARROWS: MOVE")
