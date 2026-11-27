@@ -83,7 +83,27 @@ func _test_wave2c(G) -> void:
 	var warned: Array = Au.layer_mix(100.0, 2, false)
 	check(warned[0] == 1.0 and warned[1] > 0.0, "music: two SDC warnings bring in the drums at full Attendance")
 	check(Au.layer_mix(100.0, 0, true)[2] == 1.0 and Au.layer_mix(100.0, 0, false)[2] == 0.0, "music: the boss layer only in boss fights")
-	check(Au.layered("fight") and Au.layered("theme_batra") and not Au.layered("dance"), "music: rhythm songs carry no stems")
+	check(Au.layered("fight") and not Au.layered("dance"), "music: rhythm songs carry no stems")
+	check(not Au.layered("theme_batra"), "music: theme songs, never heard on campus, carry no stems")
+	# The loading screen renders a character's stems ahead, one per frame (the web build has no threads).
+	Au._prewarm.clear()
+	Au.prewarm_layers("gupta")
+	check(Au.prewarm_left() == Au.LAYERED.size(), "music: every layered song's stems are queued")
+	for i in 10:
+		Au._process(0.016)
+	check(Au.prewarm_left() == 0 and Au.LAYERED.all(func(s): return Au._layer_streams.has(s + "|gupta")), "music: queued stems render one per frame")
+	# The difficulty picker sits inside the main menu's panel, and its lines fit it.
+	var MM = load("res://scripts/ui/main_menu.gd").new()
+	root.add_child(MM)
+	MM._new_game()
+	var dm = MM.diff_menu
+	var P = root.get_node("Px")
+	var panel := Rect2(P.W / 2.0 - 90, 74, 180, 128)
+	check(panel.encloses(Rect2(dm.position.x - dm.width / 2.0, dm.position.y, dm.width, 12 + dm.items.size() * dm.row_h)), "difficulty picker: title and rows inside the menu panel")
+	for d in MM.DESC:
+		for line in load("res://scripts/ui/ui_chrome.gd").wrap(d, MM.DESC_WRAP):
+			check(P.text_w(line) <= panel.size.x - 8, "difficulty picker: '%s' fits the panel" % line)
+	MM.queue_free()
 	var st: Array = Au._render_layers("fight", "batra")
 	var st2: Array = Au._render_layers("fight", "kanav")
 	var base: AudioStreamWAV = Au._render_song("fight")

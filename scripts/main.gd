@@ -40,6 +40,7 @@ var _busy := false
 var _frame: SubViewportContainer
 var _vp: SubViewport
 var _crt := ShaderMaterial.new()
+var _scripts := {}   # screen name -> its script, kept so each screen compiles once
 
 
 func _ready() -> void:
@@ -166,13 +167,21 @@ func _swap(name: String, args: Dictionary) -> void:
 	for c in fx_layer.get_children():
 		c.queue_free()
 	_vp.canvas_transform = Transform2D()
-	var s: Node = load(SCREENS[name]).new()
+	var s: Node = screen_script(name).new()
 	screen = s
 	screen_name = name
 	if s.has_method("setup"):
 		s.setup(args)
 	world.add_child(s)
 	world.move_child(fx_layer, -1)
+
+
+## A screen's script, loaded on first use and then kept. Loading compiles it:
+## 0.1 s for a menu, over 0.7 s for a story scene or campus on the web build.
+func screen_script(name: String) -> Script:
+	if not _scripts.has(name):
+		_scripts[name] = load(SCREENS[name])
+	return _scripts[name]
 
 
 func mosaic_transition(mid: Callable) -> void:

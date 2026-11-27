@@ -21,7 +21,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if leaving or t < 0.4:
 		return
-	if (e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton) and e.is_pressed():
+	if (e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton or e is InputEventAction) and e.is_pressed():
 		leaving = true
 		Audio.play("select", 0.0)
 		Audio.play_music("title")
