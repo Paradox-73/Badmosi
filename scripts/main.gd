@@ -20,6 +20,7 @@ const SCREENS := {
 	"how_to_play": "res://scripts/ui/how_to_play.gd",
 	"slots": "res://scripts/ui/save_slots.gd",
 	"loading": "res://scripts/ui/loading.gd",
+	"codex": "res://scripts/ui/codex.gd",
 }
 ## Big screen changes go through the loading screen and its tip first.
 const LOADS_BEFORE := ["hub", "club", "opening", "ending"]

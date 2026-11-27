@@ -1,16 +1,18 @@
 extends Node2D
 ## The opening flashback, in sepia: campus life before, the Admin's Circular
-## No. 404, the clubs brainwashed, the lockdown. Then back to full colour,
-## where the gang is the only free crew left. J skips a panel, Esc skips all.
+## No. 404, the clubs brainwashed, the lockdown, and the gang asleep in V121
+## through all of it (see data/lore.md). Then back to full colour, where the
+## gang is the only free crew left. J skips a panel, Esc skips all.
 
 const SEPIA := [Color("1e140c"), Color("6b4a2b"), Color("c09060"), Color("f2e2c0")]
 const CLUB_IDS := ["impulse", "symphony", "quiz", "zense", "eightbit", "vinci", "debsoc", "parvaaz"]
 
 var panels := [
-	{"draw": "_campus", "lines": ["IIIT-B. ONE SEM AGO.", "CLUBS RAN CAMPUS LIFE. FEST NIGHTS, 2 AM CHAI, PURE BADMOSI."]},
-	{"draw": "_admin", "lines": ["THEN THE ADMIN ISSUED CIRCULAR NO. 404:", "FUN IS PENDING APPROVAL. INDEFINITELY."]},
-	{"draw": "_brainwash", "lines": ["ONE BY ONE, EVERY CLUB WAS BRAINWASHED", "INTO ENFORCING THE ADMIN'S RULES."]},
+	{"draw": "_campus", "lines": ["IIIT-B. ONE SEM AGO.", "CLUBS RAN CAMPUS LIFE. FEST NIGHTS, 2 AM CHAI AT BHASKARA, PURE BADMOSI."]},
+	{"draw": "_admin", "lines": ["THEN THE ADMIN, A FROSTED WINDOW WITH A STAMP, ISSUED CIRCULAR NO. 404:", "FUN IS PENDING APPROVAL. INDEFINITELY."]},
+	{"draw": "_brainwash", "lines": ["IT WAS READ OVER THE PA AT 8 AM. EVERY CLUB HEAD WHO SIGNED IT", "CAME BACK BRAINWASHED, ENFORCING THE ADMIN'S RULES."]},
 	{"draw": "_lockdown", "lines": ["THEN CAME THE LOCKDOWN. LIFTS FALLING. LIGHTS OUT.", "CEILINGS CAVING IN. ALL 'FOR YOUR SAFETY'."]},
+	{"draw": "_v121", "lines": ["THE BADMOSI GANG NEVER SIGNED. THEY SLEPT THROUGH IT IN V121,", "AFTER A VERY LONG POKER NIGHT."]},
 	{"draw": "_gang", "lines": ["NOW ONLY ONE CREW IS STILL FREE: BADMOSI.", ""]},
 ]
 var idx := 0
@@ -204,6 +206,37 @@ func _lockdown() -> void:
 	# Power cuts: the whole scene blinks out now and then.
 	if int(t * 3.0) % 4 == 3:
 		draw_rect(Rect2(0, 24, Px.W, 144), Color(Px.C.dark, 0.85))
+
+
+func _v121() -> void:
+	draw_rect(Rect2(0, 24, Px.W, 144), Px.C.plum.darkened(0.55))
+	draw_rect(Rect2(0, 120, Px.W, 48), Px.C.brown.darkened(0.5))
+	# The window with the morning coming in, the PA speaker, the 8 AM clock.
+	draw_rect(Rect2(30, 36, 56, 40), Px.C.ink)
+	draw_rect(Rect2(32, 38, 52, 36), Px.C.gold.darkened(0.2))
+	draw_rect(Rect2(57, 38, 2, 36), Px.C.ink)
+	draw_rect(Rect2(170, 34, 16, 12), Px.C.grey)
+	for k in 3:
+		if int(t * 4.0) % 3 >= k:
+			draw_rect(Rect2(190 + k * 5, 37 - k, 2, 6 + k * 2), Px.C.white)
+	Px.text(self, "8:00 AM", Vector2(110, 40), Px.C.red)
+	if t > 0.6:
+		Px.text(self, "...PLEASE SIGN THE ACKNOWLEDGEMENT...", Vector2(130, 56), Px.C.mist)
+	# The bed and the floor full of sleeping gang members and poker cards.
+	draw_rect(Rect2(230, 96, 130, 26), Px.C.brown)
+	draw_rect(Rect2(232, 92, 126, 8), Px.C.white.darkened(0.2))
+	for i in 7:
+		var look: Dictionary = Roster.get_char(Roster.ORDER[(i * 3) % Roster.ORDER.size()]).look
+		var p := Vector2(30 + i * 44, 136) if i < 5 else Vector2(250 + (i - 5) * 50, 84)
+		draw_set_transform(p, PI / 2.0, Vector2.ONE)
+		draw_texture(Px.char_tex(look, "idle"), Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var z := fmod(t * 0.8 + i * 0.3, 1.0)
+		Px.text(self, "Z", p + Vector2(-8 + z * 6, -16 - z * 14), Px.C.mist)
+	for i in 9:
+		var c := Vector2(20 + (i * 41) % 340, 150 + (i * 7) % 12)
+		draw_rect(Rect2(c, Vector2(5, 7)), Px.C.white)
+		draw_rect(Rect2(c + Vector2(2, 3), Vector2(1, 1)), Px.C.red if i % 2 else Px.C.ink)
 
 
 func _gang() -> void:

@@ -1,5 +1,5 @@
 extends Node2D
-## New game, Load game, Club select, Options, Credits, Quit.
+## New game, Load game, Speedrun, How to play, Codex, Club select, Options, Credits, Quit.
 
 var menu: MenuList
 var t := 0.0
@@ -14,6 +14,7 @@ func _ready() -> void:
 		{"text": "LOAD GAME", "on": func(): Game.goto("slots", {"mode": "load"}), "disabled": not Game.has_save()},
 		{"text": "SPEEDRUN", "on": _speedrun},
 		{"text": "HOW TO PLAY", "on": func(): Game.goto("how_to_play")},
+		{"text": "CODEX", "on": func(): Game.goto("codex")},
 		{"text": "CLUB SELECT", "on": func(): Game.goto("club_select")},
 		{"text": "OPTIONS", "on": func(): Game.goto("options")},
 		{"text": "RHYTHM CALIBRATION", "on": func(): Game.goto("calibrate")},
@@ -22,7 +23,7 @@ func _ready() -> void:
 	if OS.get_name() != "Web":
 		items.append({"text": "QUIT", "on": func(): Analytics.quit()})
 	menu = MenuList.new(items, 170)
-	menu.position = Vector2(Px.W / 2.0, 92)
+	menu.position = Vector2(Px.W / 2.0, 80)
 	menu.back.connect(func(): Game.goto("title"))
 	if not Game.has_save():
 		menu.sel = 0
@@ -70,4 +71,4 @@ func _draw() -> void:
 	if diff_menu and is_instance_valid(diff_menu):
 		var lines := ["HD: HALF DAMAGE, WIDER WINDOWS, MORE TIME", "SD: AS DESIGNED", "8-BIT: HARDER, MORE ENEMIES, TORCH GUARDS"]
 		Px.text_c(self, lines[diff_menu.sel], Px.W / 2.0, 150, Px.C.mist)
-	Px.text_c(self, "J/ENTER: SELECT   K/ESC: BACK   ARROWS/WASD: MOVE", Px.W / 2.0, Px.H - 10, Px.C.slate)
+	UiChrome.footer(self, "J: SELECT   K: BACK   ARROWS: MOVE")

@@ -62,6 +62,7 @@ func _run() -> void:
 		{"who": "ZENSE", "text": "ERROR 404: STUDENT FUN NOT FOUND. PLEASE RETURN TO HOSTEL.", "look": Clubs.get_club("zense").look},
 		{"who": "8-BIT", "text": "TODAY'S HEADLINE: EVERYTHING IS FINE, SAYS THE ADMIN.", "look": Clubs.get_club("eightbit").look},
 		{"who": me, "text": "THEY'RE BRAINWASHED. ALL OF THEM.", "look": Game.pix_look()},
+		{"who": me, "text": "ALL BECAUSE THEY SIGNED AT 8 AM. GOOD THING NOBODY IN V121 WAKES UP BEFORE NOON.", "look": Game.pix_look()},
 		{"who": "SAC ENFORCER", "text": "CIRCULAR NO. 404: EVERY CLUB NOW ANSWERS TO THE ADMIN. YOU ARE OUT AFTER CURFEW.", "look": Clubs.get_club("sac").look},
 		{"who": "SAC ENFORCER", "text": "THAT'S A FINE. HAND OVER YOUR BADMOSI POINTS.", "look": Clubs.get_club("sac").look},
 	])
@@ -88,6 +89,7 @@ func _after_fight() -> void:
 	await _talk([
 		{"who": me, "text": "THIRTEEN CLUBS. BEAT EACH ONE AT ITS OWN GAME AND IT SNAPS OUT OF IT.", "look": Game.pix_look()},
 		{"who": me, "text": "FREED CLUBS WILL OWE US. AND IF A GAME IS RIGGED... HOLD F. FLIP THE TABLE.", "look": Game.pix_look()},
+		{"who": me, "text": "THEN THE SAC, THEN THE ADMIN'S OFFICE. AND THEN CORNER HOUSE. MY TREAT. PROBABLY.", "look": Game.pix_look()},
 	])
 	Game.save_run()
 	Game.goto("hub")

@@ -678,6 +678,7 @@ func save_run() -> void:
 	var f := FileAccess.open(slot_path(slot), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
+	Lore.record()
 
 
 func slot_path(n: int) -> String:
