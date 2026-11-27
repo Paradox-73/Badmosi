@@ -89,7 +89,7 @@ func _setup_input() -> void:
 		"attack": [KEY_J, KEY_Z, KEY_ENTER, KEY_SPACE], "dodge": [KEY_K, KEY_X],
 		"special": [KEY_L, KEY_C], "switch": [KEY_I, KEY_V],
 		"fit": [KEY_F], "pause": [KEY_ESCAPE, KEY_P],
-		"fullscreen": [KEY_F11],
+		"fullscreen": [KEY_F11], "quests": [KEY_Q, KEY_TAB],
 		# Menus read accept/cancel, fights read attack/dodge/dash. On a keyboard
 		# they share keys; on a pad A confirms and dashes, B backs out and dodges.
 		"accept": [KEY_J, KEY_Z, KEY_ENTER, KEY_SPACE], "cancel": [KEY_K, KEY_X],
@@ -100,7 +100,7 @@ func _setup_input() -> void:
 		"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN],
 		"attack": [JOY_BUTTON_X], "dodge": [JOY_BUTTON_B], "dash": [JOY_BUTTON_A],
 		"special": [JOY_BUTTON_Y], "switch": [JOY_BUTTON_RIGHT_SHOULDER], "pause": [JOY_BUTTON_START],
-		"accept": [JOY_BUTTON_A], "cancel": [JOY_BUTTON_B],
+		"accept": [JOY_BUTTON_A], "cancel": [JOY_BUTTON_B], "quests": [JOY_BUTTON_BACK],
 	}
 	for action in map:
 		if not InputMap.has_action(action):
@@ -337,7 +337,7 @@ func heal(pct: float) -> void:
 
 func add_bp(n: int) -> void:
 	if n > 0:
-		n = roundi(n * (1.0 + stat("bp")))
+		n = roundi(n * (1.0 + stat("bp")) * Meter.bp_mult())
 	bp = maxi(0, bp + n)
 	stats_changed.emit()
 
@@ -408,10 +408,11 @@ func buy(id: String) -> String:
 		return "YOU HAVE ONE ALREADY."
 	if it.effect.get("order", false) and truffles_t >= 0.0:
 		return "ONE ORDER AT A TIME. %s IS ON ITS WAY." % order_item
-	if bp < int(it.price):
+	var price := price_of(id)
+	if bp < price:
 		return "NOT ENOUGH BADMOSI POINTS, FRESHER."
-	add_bp(-int(it.price))
-	Analytics.track("purchase", {"item": id, "price": int(it.price), "shop": it.shop, "bp_after": bp})
+	add_bp(-price)
+	Analytics.track("purchase", {"item": id, "price": price, "shop": it.shop, "bp_after": bp})
 	if Items.equippable(id):
 		inventory[id] = 1
 		equip(id)
@@ -419,6 +420,23 @@ func buy(id: String) -> String:
 		_eat(it)
 	save_run()
 	return ""
+
+
+## An item's shop price today: the Badmosi meter gives a discount or a markup (see Meter).
+func price_of(id: String) -> int:
+	return roundi(int(Items.get_item(id).get("price", 0)) * Meter.price_mult())
+
+
+## An item given free by the gang: food is eaten, anything else is kept and worn.
+func gift(id: String) -> void:
+	var it := Items.get_item(id)
+	if it.is_empty():
+		return
+	if Items.equippable(id):
+		inventory[id] = 1
+		equip(id)
+	else:
+		_eat(it)
 
 
 func _eat(it: Dictionary) -> void:
@@ -510,7 +528,23 @@ func shift_meter(part: String, n: int, why := "") -> void:
 	stats_changed.emit()
 	if n != 0:
 		var s := "%+d %s" % [n, part.to_upper()] + (": " + why if why != "" else "")
-		Fx.word(s, Vector2(Px.W / 2.0, 40), Px.C.lime if n > 0 else Px.C.red)
+		screen_word(s, 40, Px.C.lime if n > 0 else Px.C.red)
+
+
+var _word_frame := -1
+var _word_n := 0
+
+
+## A floating word at screen height y, centred on screen wherever the camera is.
+## Words in the same frame stack downwards so they don't overlap.
+func screen_word(text: String, y: float, color: Color) -> void:
+	if main == null:
+		return
+	var f := Engine.get_process_frames()
+	_word_n = _word_n + 1 if f == _word_frame else 0
+	_word_frame = f
+	var at: Vector2 = main.world.get_viewport().canvas_transform.affine_inverse() * Vector2(Px.W / 2.0, y + 10 * _word_n)
+	Fx.word(text, at, color)
 
 
 func set_quest(id: String, state: String) -> void:
@@ -546,6 +580,7 @@ func ally_effect(effect: String) -> bool:
 
 ## Takes a fine in Badmosi Points. DebSoc, once freed, argues it down by half.
 func fine(amount: int) -> int:
+	amount = roundi(amount * Meter.fine_mult())
 	if ally_effect("fine_half"):
 		amount /= 2
 	add_bp(-amount)

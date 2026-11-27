@@ -86,6 +86,7 @@ func start() -> void:
 	banner("BEAT THE %s CREW, THEN %s STEPS IN" % [d.name, d.head])
 	Game.add_hype(int(Game.stat("hype")))
 	_lost0 = float(Game.tallies.get("att_lost", 0.0))
+	Meter.fight_start(self)
 
 
 ## A landed hit adds to the combo. Every 5 hits shouts louder and climbs in pitch.

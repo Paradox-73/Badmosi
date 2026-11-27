@@ -48,6 +48,9 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 | `scripts/data/roster.gd` | The 22 playable characters: looks, clubs, perks, quirks, theme songs |
 | `scripts/data/items.gd` | Everything for sale: food, weapons, hats and outfits, with prices, shops and effects |
 | `scripts/data/skills.gd` | Skills bought with Badmosi Points: three ranks each, every rank a stat bonus |
+| `scripts/data/talk.gd` | Every gang conversation as a node graph: lines, choices with a tone, and what each choice does |
+| `scripts/data/quests.gd` | The side quests: giver, steps, timers, fail conditions, rewards and rival quests |
+| `scripts/data/meter.gd` | What the Badmosi meter's GOOD, HELPFUL and FUN levels change in the game |
 | `levels/*.txt` | Club rooms, one character per tile (24 x 12) |
 | `data/` | Quiz questions, DebSoc speech lines, loading tips and the lore (`lore.md`, read by the Codex) |
 | `shaders/` | Mosaic transition, sprite flash and Downscale, club palette, CRT filter |
@@ -74,6 +77,9 @@ On campus:
 - **Coffee Cove** (Aryabhatta and Ramanujan): cold coffee for speed, cappuccino for smaller Attendance losses, brownies to heal. Food buffs last until the end of your next club.
 - **Your phone** (L, or Y on a pad): order Truffles or Juicy. A rider leaves the main gate 20 seconds later and walks to wherever you are. A Truffles burger is a full heal and more fight damage. Juicy is cheap and heals a little; sometimes it ends in *pet kharab*: slower, with washroom breaks.
 - **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +90 BP and hype. The HUD shows how far you have walked.
+- **The gang** hangs out near their clubs: Zense and Placecomm by Ramanujan, Filmdiv and Parvaaz by the auditorium, 8-Bit and the SAC in the MPH, poker players at Bhaskara, Valorant players in the hostel corner. Everyone except the character you play is there. Walk into one to talk. Each line offers 2 to 4 choices tagged with a tone (CHILL, HELP, HONEST, SNARKY, HYPE, BADMOSI), and each choice counts: it moves the Badmosi meter, pays or costs BP, hands you chai or a brownie, changes how much that friend likes you, or starts a quest.
+- **Side quests**: a gold **!** over someone means they have a job for you. Eleven quests, some on a timer, some that fail if security catches you, and one pair where helping one friend betrays another. **Q** (BACK on a pad) opens the quest log; **J** there pins a quest, and the HUD shows its current step under the top band.
+- **The Badmosi meter** has three parts, GOOD, HELPFUL and FUN, shown as three small bars in the bottom-right corner. Each part is LOW below 30 and HIGH at 70 or more. HIGH GOOD: guards see 3 tiles, not 5, and fines are half; LOW GOOD: guards see 7 tiles, chase faster, and fine 50% more. HIGH HELPFUL: your closest friend in the gang joins every fight; LOW: the gang heckles you for -2 hype. HIGH FUN: +15% BP and small campus surprises; LOW: -15% BP. The whole meter sets shop prices: 15% off when HIGH, 20% more when LOW. The quest log's METER tab shows all of it.
 - **Campus cats** wander the lawns. Walk into one to pet it. Some are rare; the report card counts how many kinds you found.
 - **Visvesvaraya V121** was Badmosi's room. Nap on the bed for full Attendance (once per club beaten), or look at the photo on the wall to replay the flashback.
 - On **8-BIT** difficulty the guards carry torches: they see a cone ahead of them, off the paths too, and the cone is drawn on the ground.
@@ -119,6 +125,7 @@ In fights, the Admin sabotages you every 15 seconds or so: a ceiling collapse, a
 | Switch special (map on campus) | I or V | Right bumper | D |
 | Flip the table | Hold F for 1 second | Hold both triggers (LT + RT) | Hold FLIP |
 | Pause | Esc | Start | II |
+| Quest log and Badmosi meter (campus) | Q or Tab | Back / View | Pause, then QUESTS AND METER |
 | Fullscreen | F11 | | |
 
 Each club head's name card lists its two attacks and how to beat each. Runs save to one of three slots; NEW GAME and LOAD GAME on the main menu ask which.

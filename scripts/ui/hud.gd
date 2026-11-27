@@ -119,6 +119,7 @@ func _draw() -> void:
 			walk += "   %s: %s" % [Game.order_item, "ON ITS WAY" if Game.truffles_t == 0.0 else "%dS" % ceili(Game.truffles_t)]
 		draw_rect(Rect2(0, Px.H - 11, Px.text_w(walk) + 6, 11), Color(Px.C.ink, 0.8))
 		Px.text(self, walk, Vector2(3, Px.H - 9), Px.C.lime)
+		_draw_meter_and_quest(Px.text_w(walk) + 6)
 	if Game.speedrun:
 		var clk := Game.clock(Game.run_time)
 		var w2 := Px.text_w(clk) + 6
@@ -130,6 +131,37 @@ func _draw() -> void:
 		var r := Rect2(Px.W / 2.0 - w / 2.0, Px.H - 10, w, 6)
 		Px.text_c(self, d.head, Px.W / 2.0, Px.H - 20, Px.C.white)
 		Px.bar(self, r, boss.hp / boss.max_hp, Px.C.red)
+
+
+## On campus: the Badmosi meter as three small bars in the bottom-right corner,
+## and the pinned quest's current step on one line under the band.
+func _draw_meter_and_quest(walk_w: int) -> void:
+	var w := 86
+	var y := Px.H - 11
+	if walk_w > Px.W - w - 2:
+		y -= 11
+	draw_rect(Rect2(Px.W - w, y, w, 11), Color(Px.C.ink, 0.8))
+	var x := Px.W - w + 3
+	for part in ["good", "helpful", "fun"]:
+		var col: Color = [Px.C.red, Px.C.gold, Px.C.lime][Meter.level(part) + 1]
+		Px.text(self, part.substr(0, 1).to_upper(), Vector2(x, y + 2), col)
+		Px.bar(self, Rect2(x + 7, y + 3, 18, 5), Meter.value(part) / 100.0, col)
+		x += 28
+	var q := Quests.pinned()
+	if q == "":
+		return
+	var i := Quests.step(q)
+	var steps: Array = Quests.DATA[q].steps
+	var s: String = "Q> " + (steps[mini(i, steps.size() - 1)].text)
+	var p := Quests.progress(q, mini(i, steps.size() - 1))
+	if p[1] > 1:
+		s += " %d/%d" % p
+	var tl := Quests.time_left(q)
+	if tl >= 0.0:
+		s += "  %d:%02d" % [int(tl) / 60, int(tl) % 60]
+	s = _fit(s, Px.W - 76)
+	draw_rect(Rect2(0, Px.TOP, Px.text_w(s) + 6, 11), Color(Px.C.ink, 0.8))
+	Px.text(self, s, Vector2(3, Px.TOP + 2), Px.C.red if tl >= 0.0 and tl < 15.0 and int(_t * 4) % 2 == 0 else Px.C.gold)
 
 
 ## Width of s as drawn: on a pad, prompts read "HOLD LT+RT" instead of "HOLD F".

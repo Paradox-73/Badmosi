@@ -6,6 +6,11 @@ extends SceneTree
 var _done := false
 var fails := 0
 var passes := 0
+# Loaded at run time: scripts that use the Game autoload fail to compile before it exists.
+var T
+var Qs
+var Mt
+var DB
 
 
 func check(cond: bool, name: String) -> void:
@@ -295,6 +300,7 @@ func _process(_d: float) -> bool:
 		check(Items.get_item(iid).kind in ["hat", "outfit"] or spr != "", iid + " food or weapon has an icon")
 	for shop_id in ["bhaskara", "stationery", "sports", "merch", "coffee_cove", "barber", "phone"]:
 		check(not Items.in_shop(shop_id).is_empty(), shop_id + " sells something")
+	_talk_tests(G)
 	# Analytics stays silent while no Supabase project is set.
 	var An = root.get_node("Analytics")
 	An.track("lap", {"n": 1})
@@ -371,3 +377,160 @@ func _process(_d: float) -> bool:
 	print("%d passed, %d failed" % [passes, fails])
 	quit(1 if fails > 0 else 0)
 	return true
+
+
+## Picks the option with this tone on node id, as the player would. Returns T.choose's result.
+func _say(npc: String, id: String, tone: String) -> Dictionary:
+	var opts: Array = T.options(id, npc)
+	for i in opts.size():
+		if opts[i].tone == tone:
+			return T.choose(npc, id, opts, i)
+	check(false, "%s has a %s option" % [id, tone])
+	return {"next": "", "props": {}}
+
+
+## Dialogue choices, quests and the Badmosi meter.
+func _talk_tests(G) -> void:
+	T = load("res://scripts/data/talk.gd")
+	Qs = load("res://scripts/data/quests.gd")
+	Mt = load("res://scripts/data/meter.gd")
+	DB = load("res://scripts/ui/dialogue.gd")
+	# The talk graph: every node a talk can reach exists, options are 2 to 4 with a known tone, and text fits the box.
+	var Hub = load("res://scripts/world/hub.gd")
+	var Px = root.get_node("Px")
+	for npc in T.START:
+		check(Hub.GANG_SPOTS.has(npc), npc + " stands somewhere on campus")
+		for pair in T.START[npc]:
+			check(T.NODES.has(pair[0]), "%s start node %s exists" % [npc, pair[0]])
+	for npc in Roster.ORDER:
+		check(T.START.has(npc), npc + " has a conversation")
+	for id in T.NODES:
+		var n: Dictionary = T.NODES[id]
+		check(not n.has("next") or T.NODES.has(n.next), id + " leads to a real node")
+		var text: String = n.text
+		if not text.begins_with("@"):
+			check(DB.wrap_text(text, 51).size() <= 3, id + " fits in 3 lines")
+		var opts: Array = n.get("options", [])
+		check(opts.is_empty() or (opts.size() >= 2 and opts.size() <= 4), id + " has 2 to 4 options")
+		for o in opts + (T.SHARED if id == "~bald" else []):
+			check(T.TONES.has(o.tone), "%s option '%s' has a known tone" % [id, o.text])
+			check(Px.text_w("[%s] %s" % [o.tone, o.text]) <= Px.W - 40, "%s option '%s' fits on one row" % [id, o.text])
+			check(not o.has("next") or T.NODES.has(o.next), "%s option '%s' leads to a real node" % [id, o.text])
+	for key in T.LINES:
+		for who in T.LINES[key]:
+			check(DB.wrap_text(T.LINES[key][who], 51).size() <= 3, "line %s.%s fits in 3 lines" % [key, who])
+	for qid in Qs.DATA:
+		var q: Dictionary = Qs.DATA[qid]
+		check(T.START.has(q.giver) and q.has_all(["name", "desc", "steps"]), qid + " has a giver who talks, a name and steps")
+		for s in q.steps:
+			check(Px.text_w("Q> " + s.text + " 9/9  9:99") <= Px.W - 76, "%s step '%s' fits the HUD tracker" % [qid, s.text])
+	check(Qs.DATA.size() >= 8 and Qs.DATA.size() <= 12, "8 to 12 side quests")
+
+	# A choice moves the meter, mood and quests, and reports the deltas.
+	G.new_run()
+	G.character = "betala"
+	check(T.start_node("gupta") == "gupta.hi", "Gupta opens on his hello before any quest")
+	var r: Dictionary = _say("gupta", "gupta.hi", "HELP")
+	check(r.next == "gupta.bet" and G.meter.helpful == 53 and int(G.flags.get("mood.gupta", 0)) == 1, "a HELP choice adds HELPFUL and mood and moves on")
+	check(r.props.npc == "gupta" and r.props.node == "gupta.hi" and r.props.helpful == 3 and r.props.good == 0 and r.props.fun == 0, "the choice event carries the meter deltas")
+	_say("gupta", "gupta.bet", "HYPE")
+	check(Qs.state("gupta_streak") == "active" and T.start_node("gupta") == "gupta.wait", "taking the bet starts the quest and changes what Gupta says")
+	check(Qs.pinned() == "gupta_streak", "a new quest is pinned to the HUD")
+	G.beat_club("impulse", "straight")
+	Qs.update()
+	check(Qs.step("gupta_streak") == 0 and Qs.progress("gupta_streak", 0) == [1, 2], "one club of two")
+	G.beat_club("quiz", "straight")
+	Qs.update()
+	check(Qs.step("gupta_streak") == 1 and T.start_node("gupta") == "gupta.report", "two clean clubs: report to Gupta")
+	var bp0: int = G.bp
+	var good0: int = G.meter.good
+	_say("gupta", "gupta.report", "HONEST")
+	check(Qs.state("gupta_streak") == "done" and G.bp == bp0 + 450 and G.meter.good == good0 + 13, "reporting finishes the quest and pays the reward once")
+	Qs.update()
+	check(G.bp == bp0 + 450, "a done quest pays nothing more")
+	# Fail counters and timers.
+	G.new_run()
+	Qs.set_state("gupta_streak", "active")
+	G.sdc = 1
+	Qs.update()
+	check(Qs.state("gupta_streak") == "failed", "an SDC warning fails the proxy-free streak")
+	Qs.set_state("sodhi_audience", "active")
+	G.run_time += 179.0
+	Qs.update()
+	check(Qs.state("sodhi_audience") == "active" and Qs.time_left("sodhi_audience") <= 1.0, "the cartwheel audience runs on a 3 minute clock")
+	G.run_time += 2.0
+	Qs.update()
+	check(Qs.state("sodhi_audience") == "failed", "running out of time fails it")
+	G.bp = 0
+	Qs.set_state("ivan_cover", "active")
+	G.run_time += 61.0
+	Qs.update()
+	check(Qs.state("ivan_cover") == "done" and G.bp == 250, "staying uncaught till Ivan's timer ends finishes it")
+	Qs.set_state("antala_posters", "active")
+	G.tally("caught")
+	Qs.update()
+	check(Qs.state("antala_posters") == "failed", "getting caught fails the poster run")
+	# Mutually exclusive quests: selling Modi's envelope to Gary fails Modi's delivery.
+	G.new_run()
+	G.character = "betala"
+	check(not Qs.available("gary_leak"), "Gary only asks while you carry the envelope")
+	_say("modi", "modi.hi", "HELP")
+	check(T.start_node("gary") == "gary.leak", "with the envelope, Gary makes an offer")
+	_say("gary", "gary.leak", "BADMOSI")
+	check(Qs.state("gary_leak") == "done" and Qs.state("modi_envelope") == "failed" and G.bp == 500, "selling to Gary pays 500 and fails Modi's quest")
+	check(T.start_node("modi") == "modi.fail", "Modi knows")
+	G.character = "gathik"
+	G.quests.clear()
+	check(not Qs.available("modi_envelope"), "no envelope quest when you play the one it goes to")
+	# Shared options: the whole gang can answer Betala's and Aarpeet's quests.
+	G.new_run()
+	G.character = "kanav"
+	Qs.set_state("betala_bald", "active")
+	Qs.set_state("gupta_streak", "active")
+	var waits: Array = T.options("gupta.wait", "gupta")
+	check(waits.size() == 2 and waits[0].get("next", "") == "~bald" and waits[1].get("next", "") == "", "a shared question on a plain line comes with a way out")
+	for who in ["gupta", "modi", "sodhi"]:
+		_say(who, T.start_node(who), "BADMOSI")
+	check(Qs.step("betala_bald") == 1 and T.start_node("betala") == "betala.report", "three bald heads: report to Betala")
+	check(T.options("gupta.hi", "gupta").all(func(o): return o.get("next", "") != "~bald"), "the bald question goes away once answered")
+	Qs.set_state("aarpeet_stack", "active")
+	check(T.options("pratham.hi", "pratham").any(func(o): return o.get("next", "") == "~valo"), "Pratham plays Valorant")
+	check(T.options("suryans.hi", "suryans").all(func(o): return o.get("next", "") != "~valo"), "Suryans doesn't")
+	# Once-only gifts and hidden checks.
+	G.bp = 0
+	_say("kaushal", "kaushal.hi", "SNARKY")
+	_say("kaushal", "kaushal.hi", "SNARKY")
+	check(G.bp == 50, "Kaushal's 50 BP comes once")
+	G.meter.fun = 80
+	var hi_fun: Array = T.options("dhulli.table", "dhulli").map(func(o): return o.get("next", ""))
+	G.meter.fun = 40
+	var lo_fun: Array = T.options("dhulli.table", "dhulli").map(func(o): return o.get("next", ""))
+	check("dhulli.win" in hi_fun and not "dhulli.lose" in hi_fun and "dhulli.lose" in lo_fun and not "dhulli.win" in lo_fun, "the all-in hand is won by FUN 60+")
+	G.attendance = 50.0
+	_say("sachan", "sachan.hi", "CHILL")
+	check(is_equal_approx(G.attendance, 70.0), "Sachan's chai is eaten at once")
+
+	# The meter changes the game.
+	G.new_run()
+	G.character = "betala"
+	check(G.price_of("chai") == 75, "OK meter: shop price as listed")
+	G.meter = {"good": 100, "helpful": 100, "fun": 100}
+	check(G.price_of("chai") == 64 and G.price_of("fire_extinguisher") == 2550, "HIGH meter: 15% off")
+	G.bp = 64
+	check(G.buy("chai") == "" and G.bp == 0, "the discount is what you pay")
+	check(G.fine(100) == 50 and Mt.guard_sight() == 3, "HIGH GOOD: half fines, guards see 3 tiles")
+	G.bp = 0
+	G.add_bp(100)
+	check(G.bp == 115, "HIGH FUN: +15% BP")
+	check(Mt.level("helpful") == 1 and Mt.ally_id() != "betala", "HIGH HELPFUL: a gang ally fights, never yourself")
+	G.flags["mood.nirbhay"] = 5
+	check(Mt.ally_id() == "nirbhay", "the friendliest gang member is the ally")
+	G.meter = {"good": 0, "helpful": 0, "fun": 0}
+	check(G.price_of("chai") == 90, "LOW meter: 20% markup")
+	G.bp = 89
+	check(G.buy("chai") != "" and G.bp == 89, "the markup can make you too poor to buy")
+	check(G.fine(100) == 150 and Mt.guard_sight() == 7, "LOW GOOD: bigger fines, guards see further")
+	G.bp = 0
+	G.add_bp(100)
+	check(G.bp == 85, "LOW FUN: -15% BP")
+	G.new_run()

@@ -26,6 +26,25 @@ func tap(action: String) -> void:
 	Input.parse_input_event(r)
 
 
+## Presses or releases an action, for code that polls Input rather than reading events.
+func hold(action: String, on: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = on
+	Input.parse_input_event(e)
+
+
+func is_script(n: Node, file: String) -> bool:
+	return n.get_script() != null and n.get_script().resource_path.ends_with(file)
+
+
+func talk_box() -> Node:
+	for c in main.ui.get_children():
+		if is_script(c, "dialogue.gd") and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
 func close_dialogues() -> void:
 	for c in main.ui.get_children():
 		if c.has_method("_end"):
@@ -219,12 +238,53 @@ func _process(_d: float) -> bool:
 		36:
 			check(main.screen.chests[0].opened and not main.screen.busy, "an opened chest stays open")
 			close_dialogues()
+			main.screen._talk("gupta")
+			wait = 3
+		37:
+			check(talk_box() != null and main.screen.busy, "walking into Gupta opens a talk")
+			hold("accept", true)
+			wait = 1
+		38:
+			hold("accept", false)
+			wait = 2
+		39:
+			check(talk_box()._choosing() and talk_box().opts.size() == 3, "J shows the whole line, then 3 choices")
+			hold("down", true)
+			wait = 1
+		40:
+			hold("down", false)
+			hold("accept", true)
+			wait = 1
+		41:
+			hold("accept", false)
+			wait = 2
+		42:
+			check(G.meter.helpful == 53 and talk_box().node_id == "gupta.bet", "down and J pick the HELP choice: +3 HELPFUL, next line")
+			close_dialogues()
+			wait = 3
+		43:
+			check(not main.screen.busy, "the talk ends and the hub is free")
+			hold("quests", true)
+			wait = 2
+		44:
+			hold("quests", false)
+			check(main.ui.get_children().any(func(c): return is_script(c, "journal.gd")), "Q opens the quest log")
+			for c in main.ui.get_children():
+				if is_script(c, "journal.gd"):
+					c._t = 1.0   # past the guard that ignores the key which opened it
+			hold("cancel", true)
+			wait = 2
+		45:
+			hold("cancel", false)
+			wait = 2
+		46:
+			check(not main.screen.busy and not main.ui.get_children().any(func(c): return is_script(c, "journal.gd") and not c.is_queued_for_deletion()), "K closes the quest log")
 			main.screen._open_board("3")
 			wait = 5
-		37:
+		47:
 			tap("accept")
 			wait = 40
-		38:
+		48:
 			check(main.screen_name == "club", "board opens a club")
 			print("ui smoke: %d problems" % fails)
 			quit(1 if fails > 0 else 0)

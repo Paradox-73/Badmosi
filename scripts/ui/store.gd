@@ -113,7 +113,7 @@ func _build() -> void:
 
 func _item_row(id: String) -> String:
 	var it := Items.get_item(id)
-	var state := "%d BP" % it.price
+	var state := "%d BP" % Game.price_of(id)
 	if Game.equipped.get(it.kind, "") == id:
 		state = "ON"
 	elif Items.equippable(id) and Game.owns(id):
@@ -238,11 +238,11 @@ func _draw_item(id: String, o: Vector2) -> void:
 	Px.text(self, it.name, o + Vector2(42, 2), Px.C.gold)
 	Px.text(self, {"food": "FOOD", "weapon": "WEAPON", "hat": "HAT", "outfit": "OUTFIT"}[it.kind], o + Vector2(42, 13), Px.C.steel)
 	var mine := Game.owns(id)
-	var can := Game.bp >= int(it.price)
+	var can := Game.bp >= Game.price_of(id)
 	if mode == "bag":
 		Px.text(self, "X%d IN THE BAG" % int(Game.inventory.get(id, 0)), o + Vector2(42, 24), Px.C.white)
 	else:
-		Px.text(self, "%d BP" % it.price, o + Vector2(42, 24), Px.C.white if can or mine else Px.C.red)
+		Px.text(self, "%d BP" % Game.price_of(id), o + Vector2(42, 24), Px.C.white if can or mine else Px.C.red)
 	var y := 46.0
 	for l in DialogueBox.wrap_text(it.desc, 24):
 		Px.text(self, l, o + Vector2(0, y), Px.C.mist)
@@ -254,7 +254,7 @@ func _draw_item(id: String, o: Vector2) -> void:
 	elif Items.equippable(id) and mine:
 		state = "ON. J: TAKE IT OFF" if Game.equipped.get(it.kind, "") == id else "OWNED. J: EQUIP"
 	elif not can:
-		state = "NEED %d MORE BP" % (int(it.price) - Game.bp)
+		state = "NEED %d MORE BP" % (Game.price_of(id) - Game.bp)
 		col = Px.C.red
 	Px.text(self, state, o + Vector2(0, 94), col)
 
