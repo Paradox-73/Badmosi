@@ -16,12 +16,104 @@ func check(cond: bool, name: String) -> void:
 		print("FAIL ", name)
 
 
+## Mittal's backout, Gathik's slowmo, the music stems and achievements.
+func _test_wave2c(G) -> void:
+	var Fxn = root.get_node("Fx")
+	var Au = root.get_node("Audio")
+	check(Roster.ORDER.size() == 22 and Roster.ORDER.has("batra"), "the roster has 22 characters with Batra")
+	check(Roster.ORDER.all(func(id): return Roster.get_char(id).get("clubs") is Array), "every character lists their clubs")
+	# BACKOUT: a hit that would empty Attendance is dodged once per fight.
+	G.new_run()
+	G.character = "mittal"
+	G.meter = {"good": 80, "helpful": 80, "fun": 80}
+	var FightS = load("res://scripts/fight/fight.gd")
+	var PlayerS = load("res://scripts/fight/player.gd")
+	var f = FightS.new()
+	var p = PlayerS.new()
+	p.fight = f
+	G.attendance = 5.0
+	check(not p.take_hit(30.0, Vector2.RIGHT), "backout: the killing hit does not land")
+	check(is_equal_approx(G.attendance, 5.0) and G.sdc == 0 and p.state == PlayerS.S.BACKOUT, "backout: no Attendance lost, no SDC, Mittal backs out")
+	p.state = PlayerS.S.MOVE
+	p.iframe_t = 0.0
+	check(p.take_hit(30.0, Vector2.RIGHT) and G.sdc == 1, "backout: the second killing hit in the same fight lands")
+	p.iframe_t = 0.0
+	G.attendance = 100.0
+	var f2 = FightS.new()
+	p.fight = f2
+	check(p.take_hit(5.0, Vector2.RIGHT) and G.attendance < 100.0 and not f2.backout_used, "backout: an ordinary hit lands and does not use it up")
+	p.iframe_t = 0.0
+	p.state = PlayerS.S.MOVE
+	G.attendance = 2.0
+	check(not p.take_hit(30.0, Vector2.RIGHT) and f2.backout_used, "backout: a new fight gives a new backout")
+	G.character = "kanav"
+	p.iframe_t = 0.0
+	p.state = PlayerS.S.MOVE
+	var f3 = FightS.new()
+	p.fight = f3
+	G.attendance = 2.0
+	var before: int = G.sdc
+	check(p.take_hit(30.0, Vector2.RIGHT) and G.sdc == before + 1, "only Mittal backs out")
+	p.free()
+	for x in [f, f2, f3]:
+		x.free()
+	# SLOWMO: enemies run at 30% for the duration, then ease back to full speed.
+	G.character = "gathik"
+	check(G.unlocked_specials()[0].id == "slowmo", "Gathik starts with SLOWMO")
+	check(is_equal_approx(Fxn.foe_dt(1.0), 1.0), "slowmo: enemies at full speed before")
+	Fxn.foe_slow(4.0)
+	check(is_equal_approx(Fxn.foe_dt(1.0), 0.3), "slowmo: enemies at 30%")
+	Fxn.tick_foe(3.9)
+	check(is_equal_approx(Fxn.foe_dt(1.0), 0.3) and is_equal_approx(Fxn.foe_amount(), 1.0), "slowmo: still 30% just before it ends")
+	Fxn.tick_foe(0.2)
+	Fxn.tick_foe(0.5)
+	check(Fxn.foe_k > 0.3 and Fxn.foe_k <= 1.0, "slowmo: speed eases back")
+	Fxn.tick_foe(1.0)
+	check(is_equal_approx(Fxn.foe_dt(1.0), 1.0) and Fxn.foe_amount() == 0.0, "slowmo: full speed after")
+	# Music stems by Attendance and SDC warnings.
+	check(Au.layer_mix(100.0, 0, false) == [0.0, 0.0, 0.0], "music: calm when safe")
+	var mid: Array = Au.layer_mix(45.0, 0, false)
+	check(mid[0] > 0.5 and mid[1] < mid[0], "music: drums come in before the bass as Attendance drops")
+	check(Au.layer_mix(15.0, 0, false)[0] == 1.0 and Au.layer_mix(15.0, 0, false)[1] == 1.0, "music: full danger at low Attendance")
+	var warned: Array = Au.layer_mix(100.0, 2, false)
+	check(warned[0] == 1.0 and warned[1] > 0.0, "music: two SDC warnings bring in the drums at full Attendance")
+	check(Au.layer_mix(100.0, 0, true)[2] == 1.0 and Au.layer_mix(100.0, 0, false)[2] == 0.0, "music: the boss layer only in boss fights")
+	check(Au.layered("fight") and Au.layered("theme_batra") and not Au.layered("dance"), "music: rhythm songs carry no stems")
+	var st: Array = Au._render_layers("fight", "batra")
+	var st2: Array = Au._render_layers("fight", "kanav")
+	var base: AudioStreamWAV = Au._render_song("fight")
+	check(st.size() == 3 and st.all(func(w): return w.data.size() == base.data.size()), "music: every stem is as long as its song")
+	check(st[1].data != st2[1].data, "music: each character gets their own bass line")
+	# Achievements: unlocks persist through the options file.
+	G.achievements = {}
+	G.unlock("expelled")
+	G.unlock("expelled")
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(G.opts_path))
+	check(saved.get("achievements", {}).has("expelled"), "achievements: an unlock is saved")
+	G.achievements = {}
+	G.load_options()
+	check(G.achievements.has("expelled") and not G.opts.has("achievements"), "achievements: unlocks load back")
+	G.new_run()
+	G.tallies["laps"] = 9
+	G.tally("laps")
+	check(G.achievements.has("laps_10"), "achievements: the 10th lap unlocks TEN KILOMETRES")
+	for q in Roster.QUIRKS:
+		G.unlock("used_" + q)
+	check(G.achievements.has("all_quirks"), "achievements: using every quirk unlocks SIGNATURE MOVES")
+	var n_ach: int = load("res://scripts/data/achievements.gd").DATA.size()
+	check(n_ach >= 12 and n_ach <= 20, "achievements: 12 to 20 of them")
+	check(PlayerS.on_beat(2.02, 0.5) and PlayerS.on_beat(1.98, 0.5) and not PlayerS.on_beat(2.25, 0.5), "groove: on-beat window")
+	DirAccess.remove_absolute(G.opts_path)
+
+
 func _process(_d: float) -> bool:
 	if _done:
 		return true
 	_done = true
 	var G = root.get_node("Game")
 	G.slot = 0  # autosaves go to a file no player slot uses
+	G.opts_path = "user://test_options.json"   # unlocks in the tests never reach the player's achievements
+	G.achievements = {}
 	# Attendance and difficulty, with a character that has no guard perk.
 	G.character = "betala"
 	G.difficulty = 1
@@ -269,6 +361,7 @@ func _process(_d: float) -> bool:
 	G.new_run()
 	check(G.load_run(2) and G.bp == 345 and G.sdc == 0, "an old save's pixels load as BP, and old Proxies are not SDC warnings")
 	G.delete_slot(2)
+	_test_wave2c(G)
 	for n in kept:
 		if kept[n] == null:
 			G.delete_slot(n)

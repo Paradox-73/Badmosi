@@ -1,9 +1,9 @@
 extends Node2D
-## Character select: the whole Badmosi gang in a 7 x 3 grid. The highlighted
+## Character select: the whole Badmosi gang in an 8 x 3 grid. The highlighted
 ## character's theme plays, and the panel lists their buffs, nerfs and quirk.
 
-const COLS := 7
-const CELL := Vector2(26, 30)
+const COLS := 8
+const CELL := Vector2(23, 30)
 const GRID_POS := Vector2(10, 40)
 
 var sel := 0
@@ -66,6 +66,7 @@ func _cell_at(p: Vector2) -> int:
 func _pick() -> void:
 	chosen = true
 	Game.character = Roster.ORDER[sel]
+	Game.unlock("played_" + Game.character)
 	Analytics.track("character_pick", {"character": Game.character})
 	Analytics.track("session_start", {"character": Game.character, "difficulty": Game.diff_name(), "slot": Game.slot,
 		"new_run": true, "touch": DisplayServer.is_touchscreen_available()})
@@ -94,7 +95,7 @@ func _draw() -> void:
 		elif on:
 			frame = "walk1" if int(t * 10.0) % 2 == 0 else "idle"
 		var tex := Px.char_tex(Roster.get_char(id).look, frame)
-		draw_texture(tex, r.position + Vector2(5, r.size.y - tex.get_height() - 3))
+		draw_texture(tex, r.position + Vector2(3, r.size.y - tex.get_height() - 3))
 	# The highlighted character.
 	var cid: String = Roster.ORDER[sel]
 	var d: Dictionary = Roster.get_char(cid)
@@ -111,15 +112,17 @@ func _draw() -> void:
 	if d.has("quirk"):
 		var q: Array = Roster.QUIRKS[d.quirk]
 		Px.text(self, "* " + q[0], Vector2(pr.position.x + 6, y + 2), Px.C.cyan)
-		_wrap(q[1], Vector2(pr.position.x + 6, y + 12), 28, Px.C.mist)
+		y = _wrap(q[1], Vector2(pr.position.x + 6, y + 12), 28, Px.C.mist) + 2
+	var clubs: Array = d.get("clubs", [])
+	_wrap("CLUBS: " + (", ".join(clubs) if not clubs.is_empty() else "NONE YET"), Vector2(pr.position.x + 6, y + 4), 28, Px.C.gold)
 	var note: String = "THEME: " + d.name if Audio.music_name == "theme_" + cid else "THEME LOADING..."
 	Px.text_c(self, "~ " + note + " ~", 100, 140, Px.C.violet)
 	Px.text_c(self, "%d OF %d" % [sel + 1, Roster.ORDER.size()], 100, 154, Px.C.slate)
 	Px.text_c(self, "ARROWS: PICK   J: PLAY AS %s   K: BACK" % d.name, Px.W / 2.0, Px.H - 11, Px.C.slate)
 
 
-## Draws s wrapped at max_chars per line.
-func _wrap(s: String, pos: Vector2, max_chars: int, color: Color) -> void:
+## Draws s wrapped at max_chars per line. Returns the y below the last line.
+func _wrap(s: String, pos: Vector2, max_chars: int, color: Color) -> float:
 	var line := ""
 	var y := pos.y
 	for w in s.split(" "):
@@ -130,3 +133,5 @@ func _wrap(s: String, pos: Vector2, max_chars: int, color: Color) -> void:
 		line = w if line == "" else line + " " + w
 	if line != "":
 		Px.text(self, line, Vector2(pos.x, y), color)
+		y += 9
+	return y

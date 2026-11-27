@@ -39,6 +39,7 @@ func _process(_d: float) -> bool:
 	var G = root.get_node("Game")
 	match step:
 		0:
+			G.opts_path = "user://test_options.json"   # keep the player's options and achievements untouched
 			main = load("res://scenes/main.tscn").instantiate()
 			root.add_child(main)
 			wait = 5

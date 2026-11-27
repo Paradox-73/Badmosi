@@ -19,11 +19,13 @@ const SCREENS := {
 	"calibrate": "res://scripts/ui/calibrate.gd",
 	"how_to_play": "res://scripts/ui/how_to_play.gd",
 	"slots": "res://scripts/ui/save_slots.gd",
+	"achievements": "res://scripts/ui/achievements_screen.gd",
 }
 
 var world: Node2D
 var fx_layer: Node2D
 var ui: CanvasLayer
+var toasts: CanvasLayer   # achievement toasts, kept across screen changes
 var screen: Node = null
 var screen_name := ""
 var _mosaic: ColorRect
@@ -93,6 +95,9 @@ func _ready() -> void:
 
 	_pause = preload("res://scripts/ui/pause_menu.gd").new()
 	_vp.add_child(_pause)
+	toasts = CanvasLayer.new()
+	toasts.layer = 95
+	_vp.add_child(toasts)
 
 	var first := "title"
 	for a in OS.get_cmdline_user_args():
@@ -134,6 +139,8 @@ func _swap(name: String, args: Dictionary) -> void:
 	Analytics.flush()
 	get_tree().paused = false
 	Fx.slowmo = 1.0
+	Fx.foe_t = 0.0
+	Fx.foe_k = 1.0
 	set_palette([], 0.0)
 	if screen:
 		screen.queue_free()

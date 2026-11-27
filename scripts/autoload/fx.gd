@@ -2,8 +2,12 @@ extends Node
 ## Game feel: hitstop, whole-pixel screen shake, comic words, pixel bursts,
 ## floor telegraphs, flashes and the mosaic room transition.
 
+const FOE_SLOW := 0.3
+
 var stop_t := 0.0
 var slowmo := 1.0
+var foe_t := 0.0     # seconds of Gathik's SLOWMO left
+var foe_k := 1.0     # time scale for enemies and their throws, eased back to 1
 var _shake_t := 0.0
 var _shake_px := 0
 var _rng := RandomNumberGenerator.new()
@@ -16,6 +20,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if stop_t > 0.0:
 		stop_t -= delta
+	if not get_tree().paused:
+		tick_foe(delta)
 	var m = Game.main
 	if m == null:
 		return
@@ -34,6 +40,63 @@ func frozen() -> bool:
 ## Scaled delta for gameplay, honouring slow motion.
 func dt(delta: float) -> float:
 	return delta * slowmo
+
+
+## Scaled delta for enemies, bosses and their throws: slow motion and SLOWMO.
+func foe_dt(delta: float) -> float:
+	return delta * slowmo * foe_k
+
+
+## Gathik's SLOWMO: enemies and their throws run at FOE_SLOW speed for sec seconds.
+func foe_slow(sec: float) -> void:
+	foe_t = maxf(foe_t, sec)
+	foe_k = FOE_SLOW
+
+
+func tick_foe(delta: float) -> void:
+	if foe_t > 0.0:
+		foe_t = maxf(0.0, foe_t - delta)
+		foe_k = FOE_SLOW
+	else:
+		foe_k = move_toward(foe_k, 1.0, delta * 2.0)
+
+
+## 0 when SLOWMO is off, 1 at full strength. The music and the tint follow it.
+func foe_amount() -> float:
+	return (1.0 - foe_k) / (1.0 - FOE_SLOW)
+
+
+## One landed hit: hitstop, shake and a damage number, all scaled by damage.
+## weight is above 1 for finishers and heavier weapons.
+func impact(dmg: float, pos: Vector2, weight := 1.0, color: Color = Px.C.white) -> void:
+	var k := dmg * weight
+	hitstop(clampf(0.03 + k * 0.005, 0.03, 0.15))
+	var px := 1 if k < 9.0 else (2 if k < 18.0 else 3)
+	shake(px, 0.08 + 0.02 * px)
+	number(dmg, pos, color)
+
+
+## A damage number that hops up and fades.
+func number(n: float, pos: Vector2, color: Color = Px.C.white) -> void:
+	if n >= 0.5:
+		word(str(roundi(n)), pos + Vector2(randf_range(-4, 4), -16), color)
+
+
+## A small grey puff at the feet, for running and landing.
+func dust(pos: Vector2, n := 3) -> void:
+	burst(pos, [Px.C.mist, Px.C.steel], n, null, 0, 18.0)
+
+
+## A box that slides in at the top right and leaves after a few seconds. It
+## lives above the screens, so it survives a screen change.
+func toast(title: String, line: String) -> void:
+	if Game.main == null or Game.main.get("toasts") == null:
+		return
+	var t := Toast.new()
+	t.title = title
+	t.line = line
+	t.position.y = 26 * Game.main.toasts.get_child_count()
+	Game.main.toasts.add_child(t)
 
 
 func hitstop(sec: float) -> void:
@@ -139,6 +202,7 @@ class FloatWord extends Node2D:
 
 
 class PixelBurst extends Node2D:
+	const HUD_BP := Vector2(Px.W - 14, 6)   # the BP number in the HUD's top row
 	var parts := []   # each: [pos, vel, color, life]
 	var target: Node2D = null
 	var value := 0
@@ -165,15 +229,24 @@ class PixelBurst extends Node2D:
 					var v := (p - c).normalized() * randf_range(30, 110) + Vector2(0, -30)
 					parts.append([p, v, col, randf_range(0.5, 1.1)])
 
+	## Pixels worth Badmosi Points fly to the HUD's BP counter, others to the
+	## target node. In this layer's own space, so a camera or shake doesn't matter.
+	func _goal() -> Vector2:
+		if value > 0:
+			return get_global_transform_with_canvas().affine_inverse() * HUD_BP
+		return target.global_position + Vector2(0, -6)
+
 	func _process(delta: float) -> void:
 		t += delta
 		var alive := 0
+		var homing := (value > 0 or (target != null and is_instance_valid(target))) and t > 0.35
+		var goal := _goal() if homing else Vector2.ZERO
 		for p in parts:
 			if p[3] <= 0.0:
 				continue
 			alive += 1
-			if target and is_instance_valid(target) and t > 0.35:
-				var to: Vector2 = target.global_position + Vector2(0, -6) - p[0]
+			if homing:
+				var to: Vector2 = goal - p[0]
 				if to.length() < 6.0:
 					p[3] = 0.0
 					continue
@@ -182,12 +255,12 @@ class PixelBurst extends Node2D:
 				p[1] *= pow(0.05, delta)
 				p[3] -= delta
 			p[0] += p[1] * delta
-		if target and value > 0 and not paid and t > 0.6:
+		if value > 0 and not paid and (alive == 0 or t > 1.0):
 			paid = true
 			Game.add_bp(value)
 			Audio.coin()
 		if alive == 0 or t > 3.0:
-			if target and value > 0 and not paid:
+			if value > 0 and not paid:
 				Game.add_bp(value)
 			queue_free()
 		queue_redraw()
@@ -221,3 +294,29 @@ class Telegraph extends Node2D:
 				draw_rect(r.grow(-2), Px.C.tele, false, 1.0)
 			else:
 				draw_rect(r.grow(-5), Color(color, 0.35))
+
+
+class Toast extends Node2D:
+	var title := ""
+	var line := ""
+	var t := 0.0
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t > 3.5:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := maxi(Px.text_w(title), Px.text_w(line)) + 26
+		var slide := clampf(minf(t, 3.5 - t) / 0.2, 0.0, 1.0)
+		var r := Rect2(roundf(Px.W - (w + 4) * slide), 4, w, 24)
+		Px.panel(self, r, Px.C.ink, Px.C.gold)
+		Px.text(self, title, r.position + Vector2(20, 3), Px.C.gold)
+		Px.text(self, line, r.position + Vector2(20, 12), Px.C.mist)
+		# A pixel trophy.
+		var o := r.position + Vector2(5, 5)
+		draw_rect(Rect2(o, Vector2(10, 4)), Px.C.gold)
+		draw_rect(Rect2(o + Vector2(3, 4), Vector2(4, 3)), Px.C.gold)
+		draw_rect(Rect2(o + Vector2(4, 7), Vector2(2, 3)), Px.C.orange)
+		draw_rect(Rect2(o + Vector2(2, 10), Vector2(6, 2)), Px.C.orange)

@@ -29,6 +29,10 @@ func _ready() -> void:
 		_players.append(p)
 	music = AudioStreamPlayer.new()
 	add_child(music)
+	for i in LAYERS.size():
+		var lp := AudioStreamPlayer.new()
+		add_child(lp)
+		_layer_players.append(lp)
 	# The synth mixes quietly (about -23 dB average). Push the master bus up 6 dB
 	# and catch the peaks with a limiter so nothing clips.
 	var lim := AudioEffectHardLimiter.new()
@@ -171,17 +175,18 @@ func _make_sfx(name: String) -> AudioStreamWAV:
 		"shatter": b = _tone(5000, 0.8, "noise", 0.45, 0.001, 1.0, -36)
 		"objection": b = _cat([_tone(330, 0.1, "square", 0.45), _tone(440, 0.25, "square", 0.45)])
 		"type": b = _tone(1800, 0.015, "noise", 0.2)
+		"heart": b = _cat([_tone(80, 0.09, "tri", 0.7, 0.002, 1.2, -6), _tone(1, 0.07, "sine", 0.0), _tone(70, 0.12, "tri", 0.55, 0.002, 1.4, -6)])
 		_: b = _tone(440, 0.1)
 	return _to_wav(b)
 
 
-func play(name: String, pitch_var := 0.05, vol_db := 0.0) -> void:
+func play(name: String, pitch_var := 0.05, vol_db := 0.0, pitch := 1.0) -> void:
 	if not _sfx.has(name):
 		_sfx[name] = _make_sfx(name)
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
 	p.stream = _sfx[name]
-	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.pitch_scale = pitch + randf_range(-pitch_var, pitch_var)
 	var sv := 0.8
 	var g = get_node_or_null("/root/Game")
 	if g:
@@ -333,6 +338,158 @@ func _render_song(name: String) -> AudioStreamWAV:
 	return _to_wav(buf, true)
 
 
+# ------------------------------------------------------------------ adaptive layers
+# Three stems that play in sync on top of a song and fade in with danger:
+# DRIVE (a kick on every beat, busier hats), BASS (a saw bass pulse) and BOSS
+# (a fast saw arpeggio and snare fills, boss fights only). Each character gets
+# their own rhythm and figure for every stem, so each run has its own score.
+
+const LAYERS := ["drive", "bass", "boss"]
+const LAYER_GAIN := [0.45, 0.4, 0.33]          # peak level of each stem
+const BASS_RHYTHMS := ["x.x.x.x.x.x.x.x.", "xx.xx.xx.xx.x.x.", "x..x..x.x..x..x.", "x.xxx.xxx.xxx.xx"]
+var _layer_players: Array[AudioStreamPlayer] = []
+var _layer_streams := {}   # "song|character" -> [drive, bass, boss]
+var _layer_tasks := {}     # same key -> WorkerThreadPool task id
+var _layer_done := {}
+var _layer_key := ""       # key of the stems now loaded into the players
+var _layer_vol := [0.0, 0.0, 0.0]
+var _layer_queue := []     # [song, character] to render on a build without threads
+
+
+## Target level (0..1) of each stem for the run state. Calm at 60%+ Attendance;
+## DRIVE comes in first, BASS below about 45%; two SDC warnings count as danger
+## on their own. BOSS is on only in a boss fight.
+static func layer_mix(att: float, sdc: int, boss: bool) -> Array:
+	var danger := clampf((60.0 - att) / 40.0, 0.0, 1.0)
+	if sdc >= 2:
+		danger = maxf(danger, 0.75)
+	return [clampf(danger * 2.0, 0.0, 1.0), clampf((danger - 0.4) / 0.4, 0.0, 1.0), 1.0 if boss else 0.0]
+
+
+## Songs that carry adaptive stems. Rhythm games keep their own tempo and mix.
+static func layered(name: String) -> bool:
+	return name in ["fight", "boss", "admin", "hub", "minigame"] or name.begins_with("theme_")
+
+
+## Renders the three stems for a song and a character. Same length as the song
+## loop, so they stay in step with it. Thread-safe: its own random generator.
+func _render_layers(name: String, who: String) -> Array:
+	var s: Dictionary = song_def(name)
+	var v := absi(hash(who))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = v
+	var beat := 60.0 / float(s.bpm)
+	var six := beat / 4.0
+	var bars := 8
+	var total := int(beat * 4 * bars * RATE)
+	var bufs := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	for b in bufs:
+		b.resize(total)
+	var kick := _tone(150, 0.12, "sine", 0.6, 0.001, 1.5, -24)
+	var hat := _tone(9000, 0.025, "noise", 0.12, 0.001, 2.0, 0.0, rng)
+	var snare := _tone(2600, 0.1, "noise", 0.25, 0.001, 1.8, 0.0, rng)
+	var rhythm: String = BASS_RHYTHMS[v % BASS_RHYTHMS.size()]
+	var climb := (v / 4) % 2 == 0       # arpeggio runs up or down
+	var octave_step := 2 + (v / 8) % 3   # which steps jump the bass up an octave
+	var cache := {}
+	var roots: Array = s.roots
+	var minors: Array = s.minor
+	for bar in bars:
+		var root: int = roots[bar % roots.size()]
+		var chord := [0, 3 if minors[bar % minors.size()] else 4, 7, 12]
+		var bar_t := bar * beat * 4.0
+		for q in 16:
+			var at := int((bar_t + q * six) * RATE)
+			# DRIVE: four on the floor, sixteenth hats, the character's extra hit.
+			if q % 4 == 0:
+				_mix_into(bufs[0], kick, at)
+			_mix_into(bufs[0], hat, at)
+			match v % 3:
+				0: if q == 14: _mix_into(bufs[0], kick, at)
+				1: if q == 7 or q == 15: _mix_into(bufs[0], snare, at)
+				2: if q % 8 == 6: _mix_into(bufs[0], kick, at)
+			# BASS: the character's rhythm on the bar's root, octave jumps.
+			if rhythm[q] == "x":
+				var m: int = root - 12 + (12 if q % 4 == octave_step % 4 else 0)
+				var k := "b%d" % m
+				if not cache.has(k):
+					cache[k] = _tone(_freq(m), six * 0.85, "saw", 0.4, 0.002, 0.8)
+				_mix_into(bufs[1], cache[k], at)
+			# BOSS: a fast arpeggio an octave over the lead, snare fills every 4th bar.
+			var step: int = q % 4 if climb else 3 - q % 4
+			var m2: int = root + 36 + chord[step]
+			var k2 := "x%d" % m2
+			if not cache.has(k2):
+				cache[k2] = _tone(_freq(m2), six * 0.7, "saw", 0.18, 0.001, 1.6)
+			_mix_into(bufs[2], cache[k2], at)
+			if bar % 4 == 3 and q >= 8:
+				_mix_into(bufs[2], snare, at)
+	var out := []
+	for i in 3:
+		var b: PackedFloat32Array = bufs[i]
+		var peak := 0.0
+		for j in b.size():
+			peak = maxf(peak, absf(b[j]))
+		if peak > 0.0:
+			var k3: float = LAYER_GAIN[i] / peak
+			for j in b.size():
+				b[j] *= k3
+		out.append(_to_wav(b, true))
+	return out
+
+
+## Loads the stems for the song now playing, rendering them first if needed.
+func _start_layers(name: String) -> void:
+	for p in _layer_players:
+		p.stop()
+	_layer_key = ""
+	if not layered(name):
+		return
+	var g = get_node_or_null("/root/Game")
+	var who: String = g.character if g else ""
+	var key := name + "|" + who
+	if _layer_streams.has(key):
+		_play_layers(key)
+	elif OS.has_feature("threads"):
+		if not _layer_tasks.has(key):
+			_layer_tasks[key] = WorkerThreadPool.add_task(func():
+				var st := _render_layers(name, who)
+				_done_lock.lock()
+				_layer_done[key] = st
+				_done_lock.unlock())
+	else:
+		_layer_queue = [name, who]   # rendered next frame, so the song itself starts on time
+
+
+func _play_layers(key: String) -> void:
+	if not music.playing or not key.begins_with(music_name + "|"):
+		return
+	_layer_key = key
+	var at := music.get_playback_position()
+	for i in 3:
+		var p := _layer_players[i]
+		p.stream = _layer_streams[key][i]
+		p.pitch_scale = music.pitch_scale
+		p.volume_db = linear_to_db(maxf(_layer_vol[i], 0.0001)) + music.volume_db
+		p.play(at)
+
+
+## Fades each stem toward its target and keeps it at the song's pitch.
+func _mix_layers(delta: float) -> void:
+	var g = get_node_or_null("/root/Game")
+	var target := [0.0, 0.0, 0.0]
+	var live: bool = g != null and _layer_key != "" and not tempo_lock and g.main != null and g.main.screen_name in ["hub", "club", "opening"]
+	if live:
+		target = layer_mix(g.attendance, g.sdc, music_name in ["boss", "admin"])
+		urge(maxf(target[0], target[1]) * 0.35)   # a little faster as danger builds
+	for i in 3:
+		_layer_vol[i] = move_toward(_layer_vol[i], target[i], delta * 0.8)   # about a 1.2 s crossfade
+		var p := _layer_players[i]
+		p.stream_paused = music.stream_paused   # the pause menu pauses the song
+		p.volume_db = linear_to_db(maxf(_layer_vol[i], 0.0001)) + music.volume_db
+		p.pitch_scale = music.pitch_scale
+
+
 func play_music(name: String) -> void:
 	_want = ""
 	if name == music_name and music.playing:
@@ -350,12 +507,14 @@ func play_music(name: String) -> void:
 	_last_pos = 0.0
 	music.pitch_scale = 1.0 + 0.14 * _urge
 	music.play()
+	_start_layers(name)
 
 
 func stop_music() -> void:
 	_want = ""
 	music.stop()
 	music_name = ""
+	_start_layers("")
 
 
 var _want := ""           # song to start when its background render is done
@@ -401,10 +560,26 @@ func urge(level: float) -> void:
 
 
 func _process(_d: float) -> void:
+	_mix_layers(_d)
 	_urge = move_toward(_urge, 0.0 if tempo_lock else _urge_now, _d * 1.5)
 	_urge_now = 0.0
 	if music.playing:
-		music.pitch_scale = 1.0 + 0.14 * _urge
+		# Gathik's SLOWMO drags the music down with the enemies.
+		music.pitch_scale = (1.0 + 0.14 * _urge) * (1.0 - 0.3 * Fx.foe_amount())
+	if not _layer_queue.is_empty():
+		var lk: String = _layer_queue[0] + "|" + _layer_queue[1]
+		_layer_streams[lk] = _render_layers(_layer_queue[0], _layer_queue[1])
+		_layer_queue = []
+		_play_layers(lk)
+	for k in _layer_tasks.keys():
+		if WorkerThreadPool.is_task_completed(_layer_tasks[k]):
+			WorkerThreadPool.wait_for_task_completion(_layer_tasks[k])
+			_layer_tasks.erase(k)
+			_done_lock.lock()
+			_layer_streams[k] = _layer_done[k]
+			_layer_done.erase(k)
+			_done_lock.unlock()
+			_play_layers(k)
 	for n in _tasks.keys():
 		if WorkerThreadPool.is_task_completed(_tasks[n]):
 			WorkerThreadPool.wait_for_task_completion(_tasks[n])

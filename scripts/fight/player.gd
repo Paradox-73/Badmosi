@@ -4,7 +4,7 @@ extends Actor
 
 const SPEED := 80.0            # 5 tiles per second
 
-enum S { MOVE, ATTACK, DODGE, HURT, SPIN, LOCKED, CART, STUCK }
+enum S { MOVE, ATTACK, DODGE, HURT, SPIN, LOCKED, CART, STUCK, BACKOUT }
 
 var state := S.MOVE
 var state_t := 0.0
@@ -28,6 +28,8 @@ var phone_t := randf_range(15.0, 30.0)
 var phone_warn := 0.0
 var loo_t := randf_range(12.0, 20.0)
 var _raging := false
+var _dust_t := 0.0
+var backout_dir := Vector2.RIGHT
 
 
 func _ready() -> void:
@@ -62,6 +64,10 @@ func _process(delta: float) -> void:
 				var spd := SPEED * Game.speed_mult() * (0.5 if slow_t > 0.0 else 1.0)
 				move_by(mv.normalized() * spd * delta)
 				moved_this_frame = true
+				_dust_t -= delta
+				if _dust_t <= 0.0:
+					_dust_t = 0.18
+					Fx.dust(position + Vector2(-facing.x * 4.0, 0), 2)
 			step_anim(delta, mv.length() > 0.1)
 			if buffer == "attack":
 				_start_attack()
@@ -85,6 +91,8 @@ func _process(delta: float) -> void:
 			moved_this_frame = true
 			if state_t >= 0.2:
 				state = S.MOVE
+				squash(Vector2(1.25, 0.8))
+				Fx.dust(position, 5)
 		S.HURT:
 			if state_t >= 0.25:
 				state = S.MOVE
@@ -106,6 +114,18 @@ func _process(delta: float) -> void:
 			if state_t >= 0.45:
 				state = S.MOVE
 				sprite.rotation = 0.0
+				squash(Vector2(1.3, 0.75))
+				Fx.dust(position, 6)
+		S.BACKOUT:
+			# Runs for the edge, hides off-screen, then sneaks back in.
+			if state_t < 0.35:
+				move_by(backout_dir * 300.0 * delta)
+				if int(state_t * 20.0) != int((state_t - delta) * 20.0):
+					Fx.dust(position, 2)
+			if state_t >= 1.5:
+				state = S.MOVE
+				squash(Vector2(0.8, 1.25))
+				Fx.burst(center(), [Px.C.sand, Px.C.white], 10)
 		S.STUCK:
 			step_anim(delta, false)
 			if state_t >= 1.5:
@@ -180,6 +200,23 @@ func _start_dodge(mv: Vector2) -> void:
 	dodge_cd = 0.4 * (1.0 - Game.stat("dodge"))
 	combo = 0
 	Audio.play("dodge")
+	squash(Vector2(1.3, 0.75) if absf(dodge_dir.x) > absf(dodge_dir.y) else Vector2(0.75, 1.3))
+	Fx.dust(position, 4)
+	if Game.quirk() == "shine" and fight:
+		_shine()
+
+
+## Betala's bald head catches the light: enemies close by are stunned for a moment.
+func _shine() -> void:
+	Game.unlock("used_shine")
+	Fx.burst(center() + Vector2(0, -8), [Px.C.white, Px.C.gold], 8, null, 0, 50.0)
+	var n := 0
+	for e in fight.enemies:
+		if not e.dead and e.position.distance_to(position) < 30.0 and e.has_method("stun"):
+			e.stun()
+			n += 1
+	if n > 0:
+		Fx.word("SHINE!", center() + Vector2(0, -22), Px.C.white)
 
 
 func swing_box() -> Rect2:
@@ -192,13 +229,20 @@ func _apply_swing() -> void:
 		return
 	var box := swing_box()
 	var dmg := (12.0 if combo == 3 else 6.0) * Game.player_dmg_mult()
+	var grooved := false
 	for e in fight.enemies:
 		if e.dead or swing_hit.has(e):
 			continue
 		if box.intersects(e.hurtbox()):
 			swing_hit[e] = true
+			if combo == 3 and Game.quirk() == "groove" and not grooved and on_beat(Audio.song_time(), Audio.beat_len()):
+				grooved = true
+				dmg *= 1.5
+				Game.unlock("used_groove")
+				Fx.word("ON THE BEAT!", center() + Vector2(0, -24), Px.C.pink)
 			var landed: bool = e.take_hit(dmg, facing, combo == 3)
 			if landed:
+				fight.add_combo()
 				Game.add_hype(2 if combo == 3 and Game.ally_effect("finisher_hype") else 1)
 				if Game.equipped.get("weapon", "") == "fire_extinguisher":
 					Fx.burst(e.center(), [Px.C.white, Px.C.mist], 8, null, 0, 60.0)
@@ -213,7 +257,14 @@ func _spin_hits(dmg := 5.0) -> void:
 	for e in fight.enemies:
 		if not e.dead and not swing_hit.has(e) and box.intersects(e.hurtbox()):
 			swing_hit[e] = true
-			e.take_hit(dmg * Game.player_dmg_mult(), (e.position - position).normalized(), dmg > 5.0)
+			if e.take_hit(dmg * Game.player_dmg_mult(), (e.position - position).normalized(), dmg > 5.0):
+				fight.add_combo()
+
+
+## True when song time t sits within 0.15 of a beat from the nearest beat.
+static func on_beat(t: float, beat: float) -> bool:
+	var ph := fposmod(t, beat) / beat
+	return ph < 0.15 or ph > 0.85
 
 
 ## Character quirks: Bhavya's phone, Sachan's rage, and Juicy's revenge.
@@ -235,6 +286,7 @@ func _quirks(delta: float) -> void:
 				phone_t = randf_range(18.0, 35.0)
 				phone_warn = 0.8
 				Audio.play("tick", 0.0)
+				Game.unlock("used_phone")
 	if Game.has_buff("upset"):
 		loo_t -= delta
 		if loo_t <= 0.0:
@@ -244,6 +296,7 @@ func _quirks(delta: float) -> void:
 		Fx.word("DHAIRYA TOOT GAYA!", center() + Vector2(0, -22), Px.C.red)
 		Fx.shake(3, 0.3)
 		Audio.play("special", 0.0)
+		Game.unlock("used_dhairya")
 	_raging = Game.rage_t > 0.0
 
 
@@ -324,32 +377,75 @@ func _try_special() -> void:
 			cart_dir = facing
 			swing_hit.clear()
 			iframe_t = maxf(iframe_t, 0.5)
+			squash(Vector2(0.75, 1.3))
 		"blackhole":
 			bh_pos = position + facing * 40.0
 			bh_t = 2.5
 			Fx.flash(Color(Px.C.violet, 0.3), 0.15)
+		"slowmo":
+			Fx.foe_slow(4.0)
+			Fx.flash(Color(Px.C.cyan, 0.3), 0.2)
+			fight.ring_fx(center(), Px.C.cyan)
+	if sp.id in ["cartwheel", "blackhole", "slowmo"]:
+		Game.unlock("used_" + sp.id)
 
 
 ## Takes a hit. Returns true if it landed.
 func take_hit(pct: float, dir: Vector2, _kind := "") -> bool:
-	if iframe_t > 0.0 or state == S.DODGE or dead:
+	if iframe_t > 0.0 or state in [S.DODGE, S.BACKOUT] or dead:
 		return false
+	if try_backout(pct):
+		return false
+	var loss := Game.loss_for(pct)
 	Game.hurt(pct)
 	Audio.play("hurt")
 	flash_t = 0.07
 	iframe_t = 0.8
-	knock = dir * 160.0
+	knock = dir * 220.0
 	state = S.HURT
 	state_t = 0.0
 	combo = 0
-	Fx.shake(2, 0.12)
-	Fx.hitstop(0.05)
+	squash(Vector2(1.25, 0.8))
+	if fight:
+		fight.break_combo()
+	Fx.shake(1 if loss < 5.0 else (2 if loss < 10.0 else 3), 0.1 + loss * 0.01)
+	Fx.hitstop(clampf(0.04 + loss * 0.006, 0.04, 0.14))
+	if loss >= 0.5:
+		Fx.word("-%d%%" % roundi(loss), center() + Vector2(randf_range(-4, 4), -18), Px.C.red)
+	return true
+
+
+## Mittal's BACKOUT ("Kunal ka backout"): once per fight, a hit that would empty
+## Attendance (an SDC warning) makes him back out of the fight instead. With a
+## low Badmosi meter it fails half the time. Returns true if he backed out.
+func try_backout(pct: float) -> bool:
+	if Game.quirk() != "backout" or fight == null or fight.backout_used or Game.assist_invincible:
+		return false
+	if Game.loss_for(pct) < Game.attendance:
+		return false
+	fight.backout_used = true
+	if Game.badmosi() < 35 and randf() < 0.5:
+		Fx.word("BACKOUT FAILED!", center() + Vector2(0, -24), Px.C.red)
+		Game.unlock("backout_fail")
+		return false
+	Game.unlock("used_backout")
+	Game.unlock("backout")
+	state = S.BACKOUT
+	state_t = 0.0
+	combo = 0
+	iframe_t = 2.0
+	backout_dir = Vector2(-1.0 if position.x < Px.W / 2.0 else 1.0, 0.0)
+	Fx.word("KUNAL KA BACKOUT!", center() + Vector2(0, -24), Px.C.gold)
+	Audio.play("dodge", 0.0)
+	squash(Vector2(1.3, 0.75))
 	return true
 
 
 func _draw() -> void:
 	super._draw()
-	if iframe_t > 0.0 and state != S.DODGE and int(iframe_t * 20.0) % 2 == 0:
+	if state == S.BACKOUT:
+		sprite.visible = state_t < 0.35 or state_t > 1.3
+	elif iframe_t > 0.0 and state != S.DODGE and int(iframe_t * 20.0) % 2 == 0:
 		sprite.visible = false
 	else:
 		sprite.visible = true

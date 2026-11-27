@@ -21,6 +21,7 @@ var anim_t := 0.0
 var dead := false
 var downscale_t := 0.0
 var slow_t := 0.0
+var squash_k := Vector2.ONE
 
 
 func _init() -> void:
@@ -62,11 +63,23 @@ func tick_effects(delta: float) -> void:
 	mat.set_shader_parameter("blocks", 4.0 if downscale_t > 0.0 else 1.0)
 	if slow_t > 0.0:
 		slow_t -= delta
-	if knock.length() > 1.0:
+	if knock.length() > 4.0:
 		position = room.move(position, knock * delta, he) if room else position + knock * delta
-		knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
+		knock *= pow(0.0005, delta)   # ease-out: fast at first, then glides to a stop
 	else:
 		knock = Vector2.ZERO
+	if squash_k != Vector2.ONE:
+		squash_k = squash_k.lerp(Vector2.ONE, 1.0 - pow(0.0005, delta))
+		if squash_k.distance_to(Vector2.ONE) < 0.02:
+			squash_k = Vector2.ONE
+		sprite.scale = squash_k
+
+
+## Squash and stretch: x and y scale that springs back to 1. Bosses that set
+## their own sprite scale never call it.
+func squash(k: Vector2) -> void:
+	squash_k = k
+	sprite.scale = k
 
 
 func move_by(motion: Vector2) -> void:

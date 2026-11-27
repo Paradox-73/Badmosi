@@ -11,6 +11,7 @@ const SDC_MAX := 3
 const SAVE_PATH := "user://save.json"  # the old single save, moved into slot 1
 const SLOTS := 3
 const OPTS_PATH := "user://options.json"
+var opts_path := OPTS_PATH   # the tests point this at a scratch file
 const DIFFS := ["HD", "SD", "8-BIT"]
 const SPECIALS := [
 	{"id": "downscale", "name": "DOWNSCALE", "cards": 0, "cost": 5},
@@ -268,9 +269,7 @@ func new_run() -> void:
 func hurt(pct: float) -> void:
 	if assist_invincible or pct <= 0.0:
 		return
-	var loss := pct * dmg_mult() * pow(0.95, sem - 1) * (1.0 - stat("guard"))
-	if has_buff("guard"):
-		loss *= 0.75
+	var loss := loss_for(pct)
 	if quirk() == "dhairya" and rage_t <= 0.0:
 		dhairya = maxf(0.0, dhairya - loss * 2.5)
 		if dhairya <= 0.0:
@@ -290,6 +289,14 @@ func hurt(pct: float) -> void:
 		else:
 			Analytics.track("expelled", {"where": where(), "run_seconds": int(run_time), "cards": card_count(), "character": character})
 			detained.emit()
+
+
+## The Attendance a hurt(pct) would take, after difficulty, SEM and guard.
+func loss_for(pct: float) -> float:
+	var loss := pct * dmg_mult() * pow(0.95, sem - 1) * (1.0 - stat("guard"))
+	if has_buff("guard"):
+		loss *= 0.75
+	return loss
 
 
 func heal(pct: float) -> void:
@@ -485,8 +492,13 @@ func unlock(id: String) -> void:
 	if achievements.has(id):
 		return
 	achievements[id] = true
-	Analytics.track("achievement", {"id": id})
 	save_options()
+	if Achievements.DATA.has(id):
+		Analytics.track("achievement", {"id": id})
+		Fx.toast("ACHIEVEMENT: " + Achievements.DATA[id].name, Achievements.DATA[id].line)
+		Audio.play("card", 0.0)
+	else:
+		Achievements.check(self)   # a progress mark can complete a cross-run achievement
 
 
 func ally(id: String) -> bool:
@@ -555,6 +567,7 @@ static func clock(sec: float) -> String:
 ## Adds n to a run counter: fines, caught, flips, detained and so on.
 func tally(key: String, n := 1) -> void:
 	tallies[key] = int(tallies.get(key, 0)) + n
+	Achievements.check(self)
 
 
 func is_detained() -> bool:
@@ -578,6 +591,7 @@ func club_card_count() -> int:
 const SIGNATURES := {
 	"cartwheel": {"id": "cartwheel", "name": "CARTWHEEL", "cards": 0, "cost": 4},
 	"blackhole": {"id": "blackhole", "name": "BLACK HOLE", "cards": 0, "cost": 6},
+	"slowmo": {"id": "slowmo", "name": "SLOWMO", "cards": 0, "cost": 5},
 }
 
 
@@ -611,6 +625,7 @@ func beat_club(id: String, how: String) -> bool:
 		if Clubs.ALLIES.get(id, {}).get("effect", "") == "sdc_clear":
 			sdc = maxi(0, sdc - 1)
 	credits += 100
+	Achievements.check(self)
 	var up := false
 	if first and sem < 8:
 		sem += 1
@@ -729,14 +744,14 @@ func load_run(n := slot) -> bool:
 
 
 func save_options() -> void:
-	var f := FileAccess.open(OPTS_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(opts_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(opts.merged({"achievements": achievements})))
 
 
 func load_options() -> void:
-	if FileAccess.file_exists(OPTS_PATH):
-		var f := FileAccess.open(OPTS_PATH, FileAccess.READ)
+	if FileAccess.file_exists(opts_path):
+		var f := FileAccess.open(opts_path, FileAccess.READ)
 		var d = JSON.parse_string(f.get_as_text())
 		if typeof(d) == TYPE_DICTIONARY:
 			for k in d:

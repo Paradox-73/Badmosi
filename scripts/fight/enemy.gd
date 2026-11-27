@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if Fx.frozen() or dead:
 		return
-	delta = Fx.dt(delta)
+	delta = Fx.foe_dt(delta)
 	tick_effects(delta)
 	state_t += delta
 	var p: Player = fight.player if fight else null
@@ -79,6 +79,8 @@ func _process(delta: float) -> void:
 		S.SPAWN:
 			if state_t >= 0.5:
 				sprite.visible = true
+				squash(Vector2(1.3, 0.75))
+				Fx.dust(position, 4)
 				_go(S.IDLE)
 		S.IDLE, S.CHASE:
 			_think(delta, p, to)
@@ -196,6 +198,15 @@ func _finish_attack() -> void:
 	think_t = randf_range(0.6, 1.2)
 
 
+## Betala's shine: a short stagger, no damage.
+func stun() -> void:
+	if dead or state == S.SPAWN:
+		return
+	_release()
+	_go(S.STAGGER)
+	flash_t = 0.1
+
+
 func downscale(sec: float) -> void:
 	downscale_t = sec
 	if state == S.WINDUP or state == S.ATTACK:
@@ -213,20 +224,22 @@ func take_hit(dmg: float, dir: Vector2, finisher: bool) -> bool:
 	if downscale_t > 0.0:
 		dmg *= 2.0
 	flash_t = 0.07
-	Fx.hitstop(0.1 if finisher else 0.06)
 	Audio.play("finisher" if finisher else ["hit", "hit2"].pick_random())
+	var heavy := 1.0 + Game.stat("knockback")   # heavier weapons shove further and hit harder
 	if armor > 0:
 		armor -= 1
+		Fx.hitstop(0.05)
 		Fx.word("ARMOUR", center() + Vector2(0, -14), Px.C.steel)
 		return true
 	hp -= dmg
+	Fx.impact(dmg, center(), heavy * (1.5 if finisher else 1.0), Px.C.gold if finisher else Px.C.white)
+	squash(Vector2(0.75, 1.2) if finisher else Vector2(0.85, 1.1))
 	if finisher:
-		knock = dir * 260.0 * (1.0 + Game.stat("knockback"))
-		Fx.shake(2, 0.12)
+		knock = dir * 340.0 * heavy
 		var d: Dictionary = Clubs.get_club(club)
-		Fx.word(d.words.pick_random(), center() + Vector2(0, -18), Px.C.gold)
+		Fx.word(d.words.pick_random(), center() + Vector2(0, -26), Px.C.gold)
 	else:
-		knock = dir * 90.0 * (1.0 + Game.stat("knockback"))
+		knock = dir * 120.0 * heavy
 	if hp <= 0.0:
 		die()
 	elif arch != "senior" or finisher:
@@ -242,6 +255,8 @@ func die() -> void:
 	_release()
 	state = S.DEAD
 	Audio.play("burst")
+	# The pop: a white flash ring of the club's colours before the sprite shatters.
+	Fx.burst(center(), [Px.C.white, Px.col(look.get("cloth", "white")), Px.col(look.get("accent", "gold"))], 16, null, 0, 120.0)
 	var t := sprite.texture
 	Fx.shatter_tex(t, global_position + Vector2(-t.get_width() / 2.0, -t.get_height()), fight.player, value)
 	fight.on_enemy_dead(self)
