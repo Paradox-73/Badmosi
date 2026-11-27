@@ -32,15 +32,14 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, Px.W, Px.H), Px.C.ink)
-	Px.text_c(self, "HOW TO PLAY", Px.W / 2.0, 8, Px.C.gold, 16)
+	UiChrome.header(self, "HOW TO PLAY")
 	match page:
 		0: _page_goal()
 		1: _page_rules()
 		2: _page_keys()
 	for i in PAGES:
 		draw_rect(Rect2(Px.W / 2.0 - 14 + i * 10, Px.H - 22, 6, 6), Px.C.gold if i == page else Px.C.slate)
-	Px.text_c(self, "< > TURN PAGES   J NEXT   K BACK", Px.W / 2.0, Px.H - 12, Px.C.steel)
+	UiChrome.footer(self, "ARROWS: PAGES   J: NEXT   K: BACK")
 
 
 func _lines(lines: Array, y: int, col: Color = Px.C.white) -> void:
@@ -89,20 +88,23 @@ func _page_rules() -> void:
 func _page_keys() -> void:
 	Px.text(self, "CONTROLS", Vector2(24, 34), Px.C.cyan)
 	var rows := [
-		["", "KEYBOARD", "GAMEPAD"],
-		["MOVE", "WASD / ARROWS", "STICK / D-PAD"],
-		["ATTACK (3x COMBO)", "J", "X"],
-		["CONFIRM", "J / ENTER", "A"],
-		["DASH", "K", "A OR B"],
-		["BACK", "K / ESC", "B"],
-		["SPECIAL", "L", "Y"],
-		["SWITCH SPECIAL", "I", "RB"],
-		["FLIP THE TABLE", "HOLD F", "HOLD LT+RT"],
-		["PAUSE", "ESC OR P", "START"],
+		["", "KEYBOARD", "GAMEPAD", "TOUCH"],
+		["MOVE", "WASD / ARROWS", "STICK / D-PAD", "LEFT THUMB"],
+		["ATTACK (3X COMBO)", "J", "X", "A"],
+		["CONFIRM", "J / ENTER", "A", "A OR TAP"],
+		["DASH", "K", "A OR B", "B"],
+		["BACK", "K / ESC", "B", "B"],
+		["SPECIAL / PHONE", "L", "Y", "C"],
+		["SWITCH / MAP", "I", "RB", "D"],
+		["FLIP THE TABLE", "HOLD F", "HOLD LT+RT", "HOLD FLIP"],
+		["PAUSE", "ESC OR P", "START", "II"],
 	]
+	# The column of the device in use is lit; the others are dimmed.
+	var on := 2 if Game.pad else (3 if Game.touch else 1)
 	for i in rows.size():
 		var y := 46 + i * 11
-		Px.text(self, rows[i][0], Vector2(24, y), Px.C.gold, 8, true, true)
-		Px.text(self, rows[i][1], Vector2(140, y), Px.C.cyan if i == 0 else Px.C.white, 8, true, true)
-		Px.text(self, rows[i][2], Vector2(250, y), Px.C.cyan if i == 0 else Px.C.white, 8, true, true)
-	Px.text(self, "EACH MINIGAME SHOWS ITS OWN KEYS FIRST.", Vector2(24, 160), Px.C.mist)
+		Px.text(self, rows[i][0], Vector2(16, y), Px.C.gold, 8, true, true)
+		for c in [1, 2, 3]:
+			var col: Color = Px.C.cyan if i == 0 else (Px.C.white if c == on else Px.C.slate)
+			Px.text(self, rows[i][c], Vector2([0, 120, 210, 300][c], y), col, 8, true, true)
+	Px.text(self, "EACH MINIGAME SHOWS ITS OWN KEYS FIRST.", Vector2(16, 160), Px.C.mist)

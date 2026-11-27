@@ -49,7 +49,7 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 | `scripts/data/items.gd` | Everything for sale: food, weapons, hats and outfits, with prices, shops and effects |
 | `scripts/data/skills.gd` | Skills bought with Badmosi Points: three ranks each, every rank a stat bonus |
 | `levels/*.txt` | Club rooms, one character per tile (24 x 12) |
-| `data/` | Quiz questions and DebSoc speech lines |
+| `data/` | Quiz questions, DebSoc speech lines, loading tips and the lore (`lore.md`, read by the Codex) |
 | `shaders/` | Mosaic transition, sprite flash and Downscale, club palette, CRT filter |
 | `tools/` | Content checks, rule tests and the font builder |
 
@@ -104,22 +104,26 @@ In fights, the Admin sabotages you every 15 seconds or so: a ceiling collapse, a
 
 ### Controls
 
-| Action | Keys | Gamepad |
-|---|---|---|
-| Move | W A S D or arrow keys | Left stick or d-pad |
-| Confirm in menus | J, Z or Enter | A / Cross |
-| Back in menus | K, X or Esc | B / Circle |
-| Attack (3-hit combo) | J, Z or Enter | X / Square |
-| Dash (a dodge with a moment of safety) | K or X | A or B |
-| Special | L or C | Y / Triangle |
-| Switch special | I or V | Right bumper |
-| Flip the table | Hold F for 1 second | Hold both triggers (LT + RT) |
-| Pause | Esc | Start |
-| Fullscreen | F11 | |
+| Action | Keys | Gamepad | Touch |
+|---|---|---|---|
+| Move | W A S D or arrow keys | Left stick or d-pad | Stick under the left thumb |
+| Confirm in menus | J, Z or Enter | A / Cross | A, or tap the row |
+| Back in menus | K, X or Esc | B / Circle | B |
+| Attack (3-hit combo) | J, Z or Enter | X / Square | A |
+| Dash (a dodge with a moment of safety) | K or X | A or B | B |
+| Special (phone on campus) | L or C | Y / Triangle | C |
+| Switch special (map on campus) | I or V | Right bumper | D |
+| Flip the table | Hold F for 1 second | Hold both triggers (LT + RT) | Hold FLIP |
+| Pause | Esc | Start | II |
+| Fullscreen | F11 | | |
 
 Each club head's name card lists its two attacks and how to beat each. Runs save to one of three slots; NEW GAME and LOAD GAME on the main menu ask which.
 
 Each minigame shows its own keys on a key card before it starts. Menus, minigames and fights all work with a gamepad.
+
+On a phone, play the web build in landscape. The on-screen controls appear at the first touch and hide again when a key or pad is used. They press the same actions as the keys, so every prompt names the button to press (A, B, C, D, FLIP, II). In portrait the game asks you to turn the phone.
+
+The CODEX on the main menu collects the lore (also in [data/lore.md](data/lore.md)). Entries open as you free clubs, meet people and read the Admin's circulars pinned around campus; locked ones show ???.
 
 ### The gang
 
@@ -202,9 +206,10 @@ godot --headless --path . --script res://tools/check_levels.gd
 godot --headless --path . --script res://tools/check_content.gd
 godot --headless --path . --script res://tools/run_tests.gd
 godot --headless --path . --script res://tools/ui_smoke.gd
+godot --headless --path . --script res://tools/test_mobile.gd
 ```
 
-These check that every script compiles, that the room files are valid, that the quiz, debate lines and club data are complete, that the game rules hold, and that the hub boards, canteen and pause menu work.
+These check that every script compiles, that the room files are valid, that the quiz, debate lines and club data are complete, that the game rules hold, that the hub boards, canteen and pause menu work, and that the touch controls, loading tips, Codex and circulars work and fit the screen. Add `--touch` after `--` to keep the touch controls on screen, for frame captures.
 
 Arguments after `--` open a screen directly, for testing and frame captures: `--screen=<name>`, `--club=<id>`, `--fight` and `--autoplay`.
 
