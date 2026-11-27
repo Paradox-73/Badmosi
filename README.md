@@ -11,7 +11,7 @@
 [![Theme: Pixelated Game](https://img.shields.io/badge/Theme-Pixelated%20Game-f6c445?style=for-the-badge&labelColor=140f1d)](#pixel-rules)
 <br>
 [![384 x 216](https://img.shields.io/badge/Resolution-384%20x%20216-9bdc4b?style=for-the-badge&labelColor=140f1d)](#pixel-rules)
-[![21 characters](https://img.shields.io/badge/Roster-21%20characters-f07ab5?style=for-the-badge&labelColor=140f1d)](#the-gang)
+[![22 characters](https://img.shields.io/badge/Roster-22%20characters-f07ab5?style=for-the-badge&labelColor=140f1d)](#the-gang)
 [![13 clubs](https://img.shields.io/badge/Clubs-13%20minigames-5fd3e0?style=for-the-badge&labelColor=140f1d)](#the-clubs)
 [![Gamepad](https://img.shields.io/badge/Gamepad-supported-8c4fd6?style=for-the-badge&labelColor=140f1d)](#controls)
 <br>
@@ -45,7 +45,7 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 | `scripts/ui/` | HUD, menus, character select, pause, options, dialogue, name cards, result cards, credits |
 | `scripts/story/` | Flashback, opening and the Corner House ending |
 | `scripts/data/clubs.gd` | Every club's data: names, looks, palette, attacks, lines, headlines, ally perks |
-| `scripts/data/roster.gd` | The 21 playable characters: looks, perks, quirks, theme songs |
+| `scripts/data/roster.gd` | The 22 playable characters: looks, clubs, perks, quirks, theme songs |
 | `scripts/data/items.gd` | Everything for sale: food, weapons, hats and outfits, with prices, shops and effects |
 | `scripts/data/skills.gd` | Skills bought with Badmosi Points: three ranks each, every rank a stat bonus |
 | `levels/*.txt` | Club rooms, one character per tile (24 x 12) |
@@ -74,7 +74,8 @@ On campus:
 - **Campus cats** wander the lawns. Walk into one to pet it. Some are rare; the report card counts how many kinds you found.
 - **Visvesvaraya V121** was Badmosi's room. Nap on the bed for full Attendance (once per club beaten), or look at the photo on the wall to replay the flashback.
 - On **8-BIT** difficulty the guards carry torches: they see a cone ahead of them, off the paths too, and the cone is drawn on the ground.
-- The music speeds up when you are in trouble: low Attendance in a fight, the last 10 seconds of a minigame, or a guard on your tail. Rhythm games keep a steady tempo.
+- The music speeds up when you are in trouble: low Attendance in a fight, the last 10 seconds of a minigame, or a guard on your tail. It also builds in layers: below 60% Attendance (or at two SDC warnings) a kick on every beat comes in, then a bass pulse, and boss fights add a fast arpeggio. Every character has their own version of these layers. Rhythm games keep a steady tempo and mix.
+- Below 30% Attendance the screen edges pulse red with a heartbeat (steady and faint with reduce flash on).
 
 ### Side clubs and committees
 
@@ -123,7 +124,7 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 
 ### The gang
 
-21 characters, each with a theme song, buffs and nerfs. Four have a signature quirk.
+22 characters, each with a theme song, buffs and nerfs, and the clubs they are in (shown on the select card). Eight have a signature quirk.
 
 | Character | Buffs | Nerfs | Signature |
 |---|---|---|---|
@@ -131,7 +132,7 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 | Ivan | +20% fight damage, -10% attendance loss | -10% move speed | - |
 | Dhulli | +30% Badmosi Points earned, +20% minigame time | -10% fight damage | - |
 | Gupta | -20% attendance loss, +15% Badmosi Points earned | -15% timing windows | - |
-| Betala | +25% timing windows, +3 hype at fight start | -10% move speed | - |
+| Betala | +25% timing windows, +3 hype at fight start | -10% move speed | Bald shine: every dodge flashes his head and stuns enemies close by. |
 | Kaushal | +15% fight damage, +10% move speed | -20% minigame time | - |
 | Modi | +25% Badmosi Points earned, -10% attendance loss | +30% dodge cooldown | - |
 | Sachan | -25% attendance loss, +10% fight damage | -5% move speed | Dhairya meter: every hit drains the patience. At zero: 6 s of rage, double damage. |
@@ -141,17 +142,22 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 | Tyagi | -30% attendance loss, +1 hype at fight start | -15% move speed | - |
 | Nirbhay | +10% fight damage, +1 hype at fight start | -15% minigame time | Black hole special: pulls every enemy in, then collapses. |
 | Gary | -40% dodge cooldown, +10% move speed | +20% attendance loss | - |
-| Mittal | +20% Badmosi Points earned, +15% timing windows | -10% fight damage | - |
+| Mittal | +20% Badmosi Points earned, +15% timing windows | -10% fight damage | Kunal ka backout: once a fight, a hit that would empty Attendance makes him back out of the fight instead. With a low Badmosi meter it can fail. |
 | Antala | +25% fight damage | +30% dodge cooldown, -10% timing windows | - |
 | Pratham | +20% minigame time, -15% attendance loss | -10% move speed | - |
 | Suryans | +20% timing windows, +10% fight damage | -20% Badmosi Points earned | - |
 | Bhavya | +15% move speed, +20% Badmosi Points earned, +1 hype at fight start | - | Phone buzz: the phone buzzes now and then. Press K in time to ignore it. |
 | Sodhi | +10% move speed, -20% dodge cooldown | +10% attendance loss | Cartwheel special: cartwheels through a whole line of enemies. |
-| Gathik | +3 hype at fight start, +10% fight damage | -15% minigame time | - |
+| Gathik | +3 hype at fight start, +10% fight damage | -15% minigame time | Slowmo special: enemies and their throws slow to 30% for 4 s, and the music drags with them. |
+| Batra | +20% timing windows, -20% dodge cooldown | +15% attendance loss | On the beat: a combo finisher on the music's beat hits 50% harder. |
 
 ### Speedrun
 
 **Speedrun** on the main menu starts a run on SD with a timer on screen and skips the story scenes. The best time is saved.
+
+### Achievements
+
+Nineteen achievements for skill, discovery, social play and silly moments (get expelled, have Mittal back out, pet every kind of cat). A box slides in when you earn one, and ACHIEVEMENTS on the main menu lists them all. They are kept across runs.
 
 ### The clubs
 
