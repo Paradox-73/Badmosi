@@ -78,6 +78,7 @@ func start() -> void:
 		delay += 0.15
 	banner("BEAT THE %s CREW, THEN %s STEPS IN" % [d.name, d.head])
 	Game.add_hype(int(Game.stat("hype")))
+	Meter.fight_start(self)
 
 
 func _spawn_later(arch: String, cell: Vector2i, delay: float) -> void:
