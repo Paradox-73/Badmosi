@@ -402,6 +402,18 @@ func owns(id: String) -> bool:
 	return int(inventory.get(id, 0)) > 0
 
 
+## Eats one food from the bag (food found in chests). Returns "" or the reason.
+func use_item(id: String) -> String:
+	if Items.equippable(id) or not owns(id):
+		return "NOTHING LIKE THAT IN YOUR BAG."
+	inventory[id] = int(inventory[id]) - 1
+	if int(inventory[id]) <= 0:
+		inventory.erase(id)
+	_eat(Items.get_item(id))
+	save_run()
+	return ""
+
+
 func equip(id: String) -> void:
 	if not owns(id) or not Items.equippable(id):
 		return
