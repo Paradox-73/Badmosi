@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if Fx.frozen() or dead or fight == null:
 		return
-	delta = Fx.dt(delta)
+	delta = Fx.foe_dt(delta)
 	tick_effects(delta)
 	state_t += delta
 	reflect_t = maxf(0.0, reflect_t - delta)
@@ -151,7 +151,7 @@ func _pick() -> String:
 
 
 func _wait(sec: float) -> void:
-	await get_tree().create_timer(sec / speed_mult(), false).timeout
+	await get_tree().create_timer(sec / speed_mult() / Fx.foe_k, false).timeout
 
 
 func _run_attack() -> void:
@@ -310,13 +310,13 @@ func take_hit(dmg: float, dir: Vector2, finisher: bool) -> bool:
 	if combo_hits >= 6.0 and downscale_t <= 0.0:
 		_shove()
 	flash_t = 0.07
-	Fx.hitstop(0.1 if finisher else 0.06)
 	Audio.play("finisher" if finisher else ["hit", "hit2"].pick_random())
 	hp -= dmg
-	knock = dir * (80.0 if finisher else 20.0) * (1.0 + Game.stat("knockback"))
+	var heavy := 1.0 + Game.stat("knockback")
+	Fx.impact(dmg, center() + Vector2(0, -8), heavy * (1.5 if finisher else 1.0), Px.C.gold if finisher else Px.C.white)
+	knock = dir * (110.0 if finisher else 30.0) * heavy
 	if finisher:
-		Fx.word(Clubs.get_club(club).words.pick_random(), center() + Vector2(0, -22), Px.C.gold)
-		Fx.shake(2, 0.1)
+		Fx.word(Clubs.get_club(club).words.pick_random(), center() + Vector2(0, -30), Px.C.gold)
 	if is_admin:
 		_admin_phase()
 	if hp <= 0.0 and not locked:

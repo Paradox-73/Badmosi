@@ -11,12 +11,49 @@ var _t := 0.0
 var show_fit_hint := true
 
 
+var _bp_seen := -1
+var _bp_pop := 0.0      # seconds left of the BP counter's pop after a pickup lands
+var _beat := 0.0        # seconds to the next heartbeat at low Attendance
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if _bp_seen >= 0 and Game.bp > _bp_seen:
+		_bp_pop = 0.25
+	_bp_seen = Game.bp
+	_bp_pop = maxf(0.0, _bp_pop - delta)
+	if Game.attendance < 30.0 and not Audio.tempo_lock:   # no heartbeat over a rhythm game
+		_beat -= delta
+		if _beat <= 0.0:
+			# Faster as Attendance falls: 1.0 s at 30%, 0.55 s near 0%.
+			_beat = lerpf(0.55, 1.0, Game.attendance / 30.0)
+			Audio.play("heart", 0.0, -2.0)
+	else:
+		_beat = 0.0
 	queue_redraw()
 
 
+## A red vignette that pulses with the heartbeat below 30% Attendance. With
+## reduce flash on, it stays still and faint.
+func _vignette() -> void:
+	if Game.attendance >= 30.0:
+		return
+	var k := 1.0 - Game.attendance / 30.0
+	var pulse := 0.6
+	if not Game.opts.reduce_flash:
+		var ph := 1.0 - clampf(_beat / maxf(lerpf(0.55, 1.0, Game.attendance / 30.0), 0.01), 0.0, 1.0)
+		pulse = 0.35 + 0.65 * exp(-ph * 6.0)
+	var a := (0.18 + 0.3 * k) * pulse * (0.5 if Game.opts.reduce_flash else 1.0)
+	for i in 6:
+		var c := Color(Px.C.red, a * (1.0 - i / 6.0))
+		draw_rect(Rect2(i * 3, Px.TOP, 3, Px.H - Px.TOP), c)
+		draw_rect(Rect2(Px.W - 3 - i * 3, Px.TOP, 3, Px.H - Px.TOP), c)
+		draw_rect(Rect2(0, Px.TOP + i * 3, Px.W, 3), c)
+		draw_rect(Rect2(0, Px.H - 3 - i * 3, Px.W, 3), c)
+
+
 func _draw() -> void:
+	_vignette()
 	draw_rect(Rect2(0, 0, Px.W, Px.TOP), Px.C.ink)
 	draw_rect(Rect2(0, Px.TOP - 1, Px.W, 1), Px.C.plum)
 	var att := Game.attendance
@@ -31,7 +68,7 @@ func _draw() -> void:
 	Px.text(self, "%d%%" % roundi(att), Vector2(bx + 78, 3), col)
 	var right := "SEM %d  %d BP" % [Game.sem, Game.bp]
 	var rx := Px.W - Px.text_w(right) - 3
-	Px.text(self, right, Vector2(rx, 3), Px.C.white)
+	Px.text(self, right, Vector2(rx, 3 - (1 if _bp_pop > 0.12 else 0)), Px.C.gold if _bp_pop > 0.0 else Px.C.white)
 	# SDC warnings as pips: red for each one taken.
 	var sx := rx - 8 - Game.SDC_MAX * 5
 	Px.text(self, "SDC", Vector2(sx - Px.text_w("SDC") - 3, 3), Px.C.red if Game.sdc > 0 else Px.C.steel)
