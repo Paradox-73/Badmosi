@@ -677,7 +677,7 @@ func _journal() -> void:
 
 
 ## Runs every campus frame: the quest log key, quest timers and steps, poster
-## spots, gang "!" marks, and silly events at HIGH FUN. True when it opened something.
+## spots, and silly events at HIGH FUN. True when it opened something.
 func _gang_tick(delta: float) -> bool:
 	if Input.is_action_just_pressed("quests"):
 		_journal()
@@ -694,8 +694,6 @@ func _gang_tick(delta: float) -> bool:
 					Game.flags[s.flag] = true
 					Audio.play("chime", 0.0)
 					Fx.word("POSTER UP!", player.center() + Vector2(0, -18), Px.C.gold)
-	for c in gang:
-		gang[c].mark = "!" if Quests.has_news(gang[c].id) else ""
 	if Meter.level("fun") == 1:
 		fun_t -= delta
 		if fun_t <= 0.0:
@@ -1037,10 +1035,15 @@ class Walker extends Node2D:
 ## A gang member standing near their clubs. Walk into them to talk. Bobs while idle.
 class GangNpc extends Walker:
 	var id := ""
+	var mark_t := 0.0
 
 	func _process(delta: float) -> void:
 		anim += delta * 0.25
 		moving = int(anim * 8.0) % 6 == 0
+		mark_t -= delta
+		if mark_t <= 0.0:
+			mark_t = 0.3
+			mark = "!" if Quests.has_news(id) else ""
 		queue_redraw()
 
 

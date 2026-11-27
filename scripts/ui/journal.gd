@@ -86,7 +86,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, Px.W, Px.H), Color(Px.C.ink, 0.92))
+	draw_rect(Rect2(0, 0, Px.W, Px.H), Px.C.ink)
 	for i in TABS.size():
 		var on := i == tab
 		var r := Rect2(110 + i * 100, 4, 80, 12)
@@ -120,7 +120,7 @@ func _draw_quests() -> void:
 		Px.text(self, mark + " " + _cut(Quests.DATA[id].name, 22), Vector2(8, y), col)
 	var id2: String = list[sel]
 	var q: Dictionary = Quests.DATA[id2]
-	var x := 160.0
+	var x := 156.0
 	var y2 := 22.0
 	Px.text(self, q.name, Vector2(x, y2), Px.C.gold)
 	y2 += 10
@@ -143,7 +143,7 @@ func _draw_quests() -> void:
 		var txt: String = ("[X] " if done else "[ ] ") + s.text
 		if pr[1] > 1 and not done:
 			txt += " %d/%d" % pr
-		Px.text(self, _cut(txt, 36), Vector2(x, y2), Px.C.lime if done else (Px.C.white if i == cur and st2 == "active" else Px.C.slate))
+		Px.text(self, _cut(txt, 37), Vector2(x, y2), Px.C.lime if done else (Px.C.white if i == cur and st2 == "active" else Px.C.slate))
 		y2 += 10
 	y2 += 2
 	Px.text(self, _cut("REWARD: " + _reward(q.get("reward", {})), 36), Vector2(x, y2), Px.C.gold)

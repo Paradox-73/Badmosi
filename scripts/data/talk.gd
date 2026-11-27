@@ -438,6 +438,8 @@ const SHARED := [
 		"if": {"step.aarpeet_stack": 0, "f.valo.{npc}": false, "only": VALORANT}},
 ]
 
+const LEAVE := {"text": "NEVER MIND. CATCH YOU LATER.", "tone": "CHILL"}
+
 const LINES := {
 	"bald": {"_": "...FOR THE MEME? FINE. BOOKING THE BARBER. TELL BETALA HE OWES ME A CAP.",
 		"gupta": "BALD MEANS NO BAD HAIR DAYS. NO BAD HAIR DAYS MEANS 100% ATTENDANCE. LOGICAL. I'M IN.",
@@ -498,7 +500,10 @@ static func options(id: String, npc: String) -> Array:
 		for o in SHARED:
 			if ok(o.get("if", {}), npc):
 				out.append(o)
-	for o in NODES.get(id, {}).get("options", []):
+	var own: Array = NODES.get(id, {}).get("options", [])
+	if own.is_empty() and not out.is_empty():
+		own = [LEAVE]   # a shared question on a plain line: the player can still walk away
+	for o in own:
 		if ok(o.get("if", {}), npc):
 			out.append(o)
 	return out.slice(0, 4)

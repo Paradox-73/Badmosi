@@ -54,7 +54,7 @@ func _ready() -> void:
 
 
 func _choosing() -> bool:
-	return not opts.is_empty() and shown >= pages[idx].text.length()
+	return idx < pages.size() and not opts.is_empty() and shown >= pages[idx].text.length()
 
 
 func _process(delta: float) -> void:
@@ -128,6 +128,8 @@ func _opt_rect(i: int) -> Rect2:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if idx >= pages.size():
+		return
 	var press: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed)
 	if _choosing() and (press or e is InputEventMouseMotion):
 		var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * e.position

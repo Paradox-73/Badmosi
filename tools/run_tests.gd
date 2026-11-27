@@ -331,6 +331,9 @@ func _talk_tests(G) -> void:
 	G.new_run()
 	G.character = "kanav"
 	Qs.set_state("betala_bald", "active")
+	Qs.set_state("gupta_streak", "active")
+	var waits: Array = T.options("gupta.wait", "gupta")
+	check(waits.size() == 2 and waits[0].get("next", "") == "~bald" and waits[1].get("next", "") == "", "a shared question on a plain line comes with a way out")
 	for who in ["gupta", "modi", "sodhi"]:
 		_say(who, T.start_node(who), "BADMOSI")
 	check(Qs.step("betala_bald") == 1 and T.start_node("betala") == "betala.report", "three bald heads: report to Betala")
