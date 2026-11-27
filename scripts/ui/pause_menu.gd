@@ -56,6 +56,9 @@ func _build() -> void:
 			var items := [{"text": "RESUME", "on": close}]
 			if in_club and scr.phase == "minigame" and scr.game and scr.game.can_flip():
 				items.append({"text": "FLIP THE TABLE", "on": func(): close(); scr._flip_table()})
+			if not Game.practice:
+				items.append({"text": "BAG", "on": func(): _store("bag")})
+				items.append({"text": "SKILLS", "on": func(): _store("skills")})
 			items.append({"text": "CONTROLS", "on": func(): page = "controls"; _build()})
 			if in_club:
 				items.append({"text": "RESTART THIS CLUB", "on": func(): _confirm("RESTART THIS CLUB?", func(): close(); Game.goto("club", {"id": scr.id}))})
@@ -103,6 +106,17 @@ func _build() -> void:
 			items3.append({"text": "BACK", "on": _on_back})
 			menu.items = items3
 	root.queue_redraw()
+
+
+## The bag or skill screen over the pause menu; back returns to the pause menu.
+func _store(mode: String) -> void:
+	var s := Store.new(mode)
+	menu.active = false
+	menu.visible = false
+	root.add_child(s)
+	s.closed.connect(func():
+		menu.visible = true
+		menu.active = true)
 
 
 ## Leaving or restarting loses the attempt, and the menu wraps from RESUME to

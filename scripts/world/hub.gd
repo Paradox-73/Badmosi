@@ -8,7 +8,8 @@ var pausable := true
 ## p walkway, . paving, g grass, T tree, h hedge, F fountain, f football ground,
 ## k basketball, v volleyball/tennis, A R H B buildings, V I hostels, $ canteen,
 ## c Coffee Cove, O photo spot by the big tree U, X barber, W room V121,
-## ? door sign, n Aikyam volunteer. Doors are in BUILDINGS and FLAVOUR.
+## ? door sign, n Aikyam volunteer, u tuck shop, S sports kit stall, E MPH merch.
+## Doors are in BUILDINGS and FLAVOUR; shops in SHOPS.
 ## Laid out after the campus Keep Fit board: the jogging track is its 1 km loop.
 const MAP := [
 	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@xxxxxxxxxxxxxxxxxxx",
@@ -19,7 +20,7 @@ const MAP := [
 	"xgggggggggjgggggggggggggFFggggggggggggggjgffffffffffffffffTx",
 	"xgggggggggjgggggggnggggggggggg?gggggggggj5ffffffffffffffffgx",
 	"ZgggggggggjgggggggggTgggggggggggggggggggjgffffffffffffffffgx",
-	"xgggggggggjgggggggggggggggggggggggggggggjgffffffffffffffffgx",
+	"xgggggggggjgggggggggggggggggggggggggggggjSffffffffffffffffgx",
 	"xgggggggggjpppppppppppppppppppppppppppppjgffffffffffffffffTx",
 	"xgggggggggjhhhhhhh.hhhhhh.hhhhhh.hhhhhhpjgffffffffffffffffgx",
 	"xgggggg?ggjgAAAAAAmAAAAAA6AAAAAAAAAAAAApjggggggggggggggggggx",
@@ -48,7 +49,7 @@ const MAP := [
 	"xggggggggggggggjHHHHH.....................BBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHG.....................QBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHH.....................BBBBBgjggggggggggx",
-	"xggggggggggggggjHHHHH.....................BBBBBgjggggggggggx",
+	"xggggggggggggggjHHHHE.....................BBBBBgjggggggggggx",
 	"xggggTgggggggggjHHHHHHH8HHH9HBBBBBBB$BBBBBBBBBBgjgggggggTggx",
 	"xggggggggggggggjHHHHHHHHHHHHHBBBBBBBBBBBBBBBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHHHHHHHHHHBBBBBBBBBBBBBBBBBBgjggggggggggx",
@@ -79,7 +80,6 @@ const FLAVOUR := {
 	"b": ["BADMINTON & TT HALL", "SHUTTLES STUCK IN THE ROOF: 37. NOBODY HAS A LADDER."],
 	"L": ["LILAVATI HOSTEL", "GIRLS' HOSTEL. NO CLUBS IN HERE. CALORIE BEE, THE GYM INSIDE, HAS NO QUEUE."],
 	"Z": ["PANINI BRIDGE", "THE WALKWAY TO PANINI HOSTEL. THE ADMIN PUT A TURNSTILE ON IT."],
-	"u": ["TUCK SHOP", "MAGGI, CHIPS, AND A PRINTER THAT WORKS ON TUESDAYS."],
 	"Q": ["HEALTH CENTRE", "THE DOCTOR PRESCRIBES CROCIN. FOR EVERYTHING."],
 	"U": ["THE BIG TREE", "EVERY BATCH HAS CARVED ITS NAME HERE. THE ADMIN FINED THE TREE."],
 }
@@ -106,6 +106,7 @@ const LABELS := [
 	["COFFEE COVE", 31.5, 16.6], ["COFFEE COVE", 42.0, 17.1], ["SHAPE UP GYM", 23.5, 35.6], ["AUDITORIUM", 48.5, 23.1],
 	["V121", 9.0, 16.4], ["SPORTS", 41.5, 5.0],
 	["THROWBALL", 8.5, 25.2], ["TUCK SHOP", 40.5, 33.1], ["HEALTH CENTRE", 39.0, 35.3], ["PANINI BRIDGE", 3.5, 6.0],
+	["KIT STALL", 41.5, 9.1], ["MERCH", 20.5, 36.2],
 ]
 const ANNA_LINES := [
 	"CHAI? CHAI. ALWAYS CHAI.", "OPEN TILL 2 AM. SOMETIMES 3.", "NO CREDIT. ONLY BP.",
@@ -134,7 +135,24 @@ const SHOPS := {
 		"lines": ["RIDER IS 2 MINS AWAY. HAS BEEN FOR 20 MINS.", "DELIVERY TO YOUR LIVE LOCATION. DON'T RUN.",
 			"EXTRA CHEESE IS NOT OPTIONAL.", "JUICE: FRESH. MOSTLY.", "RATE YOUR LAST ORDER: * * * * *"],
 		"shop": "phone"},
+	"u": {"title": "BHASKARA TUCK SHOP - STATIONERY", "who": "BHAIYA",
+		"look": {"hair": "ink", "skin": "skin2", "cloth": "blue", "shade": "navy", "accent": "white", "pants": "ink", "face": "glasses"},
+		"lines": ["MAGGI, CHIPS, AND A PRINTER THAT WORKS ON TUESDAYS.", "STEEL RULER. 30 CM OF ARGUMENT.",
+			"PRINTOUT? PRINTER IS ON LEAVE.", "LAB RECORD FILES, 2 FOR 1. NOBODY BUYS THEM."],
+		"shop": "stationery"},
+	"S": {"title": "SPORTS KIT STALL - BY THE GROUND", "who": "COACH",
+		"look": {"hair": "grey", "skin": "skin3", "cloth": "red", "shade": "maroon", "accent": "white", "pants": "navy", "hat": "cap"},
+		"lines": ["BAT IS WILLOW. MOSTLY.", "FOR THE GROUND ONLY. WHAT YOU HIT ELSEWHERE IS YOUR PROBLEM.",
+			"WARM UP FIRST. THEN SWING.", "SPORTS QUOTA DOES NOT COVER SECURITY FINES."],
+		"shop": "sports"},
+	"E": {"title": "MPH MERCH COUNTER", "who": "FEST CORE",
+		"look": {"hair": "brown", "skin": "skin1", "cloth": "violet", "shade": "plum", "accent": "gold", "pants": "ink", "hat": "bandana"},
+		"lines": ["FEST TEES! LAST YEAR'S. SAME FEST.", "HATS DO NOTHING. HATS DO EVERYTHING.",
+			"THE CROWN IS PAPER. THE RESPECT IS REAL.", "WEAR IT TO A CLUB. THEY WILL KNOW."],
+		"shop": "merch"},
 }
+## Shop counters set in a building wall (drawn as doors), and the kit stall on the grass.
+const SHOP_DOORS := "uE"
 
 var player: Player
 var hud: Hud
@@ -176,6 +194,7 @@ func _ready() -> void:
 	player.add_child(cam)
 	_spawn_guards()
 	_spawn_cats()
+	_spawn_chests()
 	hud = Hud.new()
 	hud.mode = "hub"
 	Game.main.ui.add_child(hud)
@@ -183,6 +202,7 @@ func _ready() -> void:
 	if Game.attendance <= 0.0:
 		Game.attendance = 50.0
 	_check_unlocks()
+	_open_from_args()
 
 
 func _exit_tree() -> void:
@@ -281,6 +301,8 @@ func _process(delta: float) -> void:
 	for cat in cats:
 		if cat.pet_cd <= 0.0 and cat.position.distance_to(player.position) < 10.0:
 			_pet(cat)
+	if not busy:
+		_check_chests()
 	if busy:
 		return
 	if Input.is_action_just_pressed("special"):
@@ -374,8 +396,12 @@ func _room_v121() -> void:
 				_close_overlay()
 				_say([{"who": Game.char_name(), "text": "BADMOSI'S BED. STILL SMELLS OF MAGGI AND REBELLION. FULLY RESTED.", "look": Game.pix_look()}])},
 		{"text": "LOOK AT THE PHOTO ON THE WALL   (FLASHBACK)", "on": func(): Game.goto("flashback", {"back": "hub"})},
+		{"text": "STUDY DESK   LEARN SKILLS WITH BP", "on": func():
+			_close_overlay()
+			_open_store(Store.new("skills"))},
 		{"text": "LEAVE", "on": _close_overlay},
 	]
+	bg.hint = ""
 	var m := MenuList.new(items, 330)
 	m.title = "VISVESVARAYA V121 - BADMOSI'S OLD ROOM"
 	m.center = false
@@ -421,6 +447,81 @@ func _pet(cat: Cat) -> void:
 		var found := Cat.KINDS.filter(func(k): return Game.tallies.has("cat_" + k[0])).size()
 		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +70 BP" if cat.rare() else ""]}])
 	Game.save_run()
+
+
+# ---------------------------------------------------------------- chests
+
+var chests: Array[CampusChest] = []
+
+
+## 2 or 3 chests on the lawns and paving each visit: one free box, the rest
+## locked. A chest a club dropped (Game.flags.chest_drop) waits where you come out.
+func _spawn_chests() -> void:
+	var pc := room.cell_of(player.position)
+	var spots: Array[Vector2i] = []
+	for y in MAP.size():
+		for x in MAP[y].length():
+			if MAP[y][x] in ".g" and absi(x - pc.x) + absi(y - pc.y) >= 8:
+				spots.append(Vector2i(x, y))
+	spots.shuffle()
+	var kinds := ["box", "trunk", ["trunk", "locker"].pick_random()]
+	kinds.resize(randi_range(2, 3))
+	if Game.flags.get("chest_drop", false):
+		for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP, Vector2i(2, 0), Vector2i(-2, 0)]:
+			if not room.is_solid(pc + d):
+				spots.push_front(pc + d)
+				kinds.push_front("drop")
+				break
+	for i in kinds.size():
+		var ch := CampusChest.new()
+		ch.kind = kinds[i]
+		ch.cell = spots[i]
+		ch.position = _stand(ch.cell)
+		add_child(ch)
+		chests.append(ch)
+
+
+func _check_chests() -> void:
+	for ch in chests:
+		if not ch.opened and ch.cd <= 0.0 and ch.position.distance_to(player.position) < 10.0:
+			_open_chest(ch)
+			return
+
+
+func _open_chest(ch: CampusChest) -> void:
+	busy = true
+	player.input_enabled = false
+	var ov := ChestOpen.new()
+	ov.kind = ch.kind
+	Game.main.ui.add_child(ov)
+	overlay = ov
+	var opened: bool = await ov.done
+	overlay = null
+	ch.cd = 3.0
+	if opened:
+		ch.opened = true
+		if ch.kind == "drop":
+			Game.flags.erase("chest_drop")
+			Game.save_run()
+	_free()
+
+
+## --open=<shop id>|bag|skills|chest opens that screen on arrival, for frame captures.
+func _open_from_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--open="):
+			continue
+		while busy:
+			await get_tree().process_frame
+		var what := a.substr(7)
+		if what in ["bag", "skills"]:
+			_open_store(Store.new(what))
+		elif what == "chest":
+			chests[0].position = player.position
+		else:
+			for k in SHOPS:
+				if SHOPS[k].shop == what:
+					_open_shop(k)
 
 
 ## The whole campus at 4 px a tile, with you, the guards and every door.
@@ -516,37 +617,16 @@ func _close_overlay() -> void:
 
 
 func _open_shop(k: String) -> void:
+	_open_store(Store.new("shop", SHOPS[k]))
+
+
+## Shows a shop, bag or skill screen over the campus until it closes.
+func _open_store(s: Store) -> void:
 	busy = true
 	player.input_enabled = false
-	var shop: Dictionary = SHOPS[k]
-	var bg := BoardBg.new()
-	bg.shop = shop
-	bg.note = "%s IS ON ITS WAY." % Game.order_item if k == "P" and Game.truffles_t >= 0.0 else shop.lines.pick_random()
-	var items := []
-	for id in Items.in_shop(shop.shop):
-		var item := Items.get_item(id)
-		items.append({"text": "%-14s %4d BP  %s" % [item.name, item.price, item.desc], "on": func(): _buy(id, bg)})
-	items.append({"text": "LEAVE", "on": _close_overlay})
-	var m := MenuList.new(items, 330)
-	m.title = shop.title
-	m.center = false
-	m.position = Vector2(Px.W / 2.0, 66)
-	m.back.connect(_close_overlay)
-	bg.add_child(m)
-	Game.main.ui.add_child(bg)
-	overlay = bg
-
-
-func _buy(id: String, bg: BoardBg) -> void:
-	var why := Game.buy(id)
-	if why != "":
-		bg.note = why
-		Audio.play("wrong", 0.0)
-		return
-	Audio.play("buy", 0.0)
-	bg.note = bg.shop.lines.pick_random()
-	if Items.get_item(id).effect.get("order", false):
-		bg.note = "ORDER PLACED. THE RIDER LEAVES THE GATE IN %d S." % int(Game.ORDER_WAIT)
+	Game.main.ui.add_child(s)
+	overlay = s
+	s.closed.connect(func(): overlay = null; _free())
 
 
 ## The delivery rider walks from the main gate to the player, one tile at a time.
@@ -614,9 +694,9 @@ func _bake() -> ImageTexture:
 		for x in MAP[y].length():
 			var ch: String = MAP[y][x]
 			var p := Vector2i(x * 16, y * 16)
-			im.blit_rect(grass if ch in "gT?nFfkv5oOUKYzqZ" else (path if ch == "p" else paving), full, p)
+			im.blit_rect(grass if ch in "gT?nFfkv5oOUKYzqZS" else (path if ch == "p" else paving), full, p)
 			var wc := _wall_col(x, y)
-			if ch in WALLS or ch in BUILDINGS or ch in FLAVOUR or ch in "$cW":
+			if ch in WALLS or ch in BUILDINGS or ch in FLAVOUR or ch in "$cW" or ch in SHOP_DOORS:
 				if ch in FACADE:
 					_facade(im, p, ch, x, y)
 				elif not ch in "45KYOUZ":
@@ -689,6 +769,20 @@ func _bake() -> ImageTexture:
 					im.fill_rect(Rect2i(p + Vector2i(5, 3), Vector2i(6, 9)), Px.C.grey)
 					im.fill_rect(Rect2i(p + Vector2i(6, 0), Vector2i(4, 4)), Px.C.grey.lightened(0.2))
 					im.fill_rect(Rect2i(p + Vector2i(9, 3), Vector2i(2, 4)), Px.C.grey.darkened(0.2))
+				"u", "E":   # shop door under a striped awning
+					im.blit_rect(Px.tile_tex("door", {"wall": wc}).get_image(), full, p)
+					for i in 8:
+						im.fill_rect(Rect2i(p + Vector2i(i * 2, 0), Vector2i(2, 3)), Px.C.red if i % 2 == 0 else Px.C.white)
+				"S":   # kit stall: a table under an awning, with a bat and a ball
+					im.fill_rect(Rect2i(p + Vector2i(1, 1), Vector2i(14, 3)), Px.C.red)
+					for i in range(1, 15, 4):
+						im.fill_rect(Rect2i(p + Vector2i(i, 1), Vector2i(2, 3)), Px.C.white)
+					im.fill_rect(Rect2i(p + Vector2i(2, 4), Vector2i(1, 6)), Px.C.brown)
+					im.fill_rect(Rect2i(p + Vector2i(13, 4), Vector2i(1, 6)), Px.C.brown)
+					im.fill_rect(Rect2i(p + Vector2i(1, 10), Vector2i(14, 4)), Px.C.brown)
+					im.fill_rect(Rect2i(p + Vector2i(1, 10), Vector2i(14, 1)), Px.C.tan)
+					im.fill_rect(Rect2i(p + Vector2i(4, 7), Vector2i(7, 2)), Px.C.tan)
+					im.fill_rect(Rect2i(p + Vector2i(10, 6), Vector2i(2, 2)), Px.C.red)
 				_:
 					if ch in FACADE or ch == "x":
 						pass
@@ -803,7 +897,7 @@ func _facade(im: Image, p: Vector2i, ch: String, x: int, y: int) -> void:
 
 
 func _is_building(ch: String) -> bool:
-	return ch in FACADE or ((ch in BUILDINGS or ch in FLAVOUR or ch in "$cW") and not ch in "45KYOUZ")
+	return ch in FACADE or ((ch in BUILDINGS or ch in FLAVOUR or ch in "$cW" or ch in SHOP_DOORS) and not ch in "45KYOUZ")
 
 
 ## The general-purpose field: bare red earth, worn paler in the middle, with
@@ -974,28 +1068,15 @@ class Guard extends Walker:
 
 
 class BoardBg extends Node2D:
-	var note := ""
-	var shop := {}
-	var tt := 0.0
+	var hint := "MAIN: NEEDED FOR SAC. SIDE: BONUS ALLY. *: DIFFICULTY"
 
 	func _ready() -> void:
 		z_index = 60
 
-	func _process(delta: float) -> void:
-		tt += delta
-		queue_redraw()
-
 	func _draw() -> void:
 		draw_rect(Rect2(0, 0, Px.W, Px.H), Color(Px.C.ink, 0.75))
 		Px.panel(self, Rect2(12, 50, Px.W - 24, 150), Px.C.night, Px.C.gold)
-		if not shop.is_empty():
-			var tex := Px.char_tex(shop.look, "idle")
-			draw_texture_rect(tex, Rect2(Vector2(20, 58 - tex.get_height() * 2), tex.get_size() * 2), false)
-			Px.panel(self, Rect2(58, 28, Px.W - 76, 18), Px.C.ink, Px.C.mist)
-			Px.text(self, shop.who + ": " + note, Vector2(64, 33), Px.C.white)
-			Px.text(self, "YOUR PIXELS: %d    ATTENDANCE: %d%%    HYPE: %d" % [Game.bp, roundi(Game.attendance), Game.hype], Vector2(24, 186), Px.C.gold)
-		else:
-			Px.text(self, "MAIN: NEEDED FOR SAC. SIDE: BONUS ALLY. *: DIFFICULTY", Vector2(24, 186), Px.C.steel)
+		Px.text(self, hint, Vector2(24, 186), Px.C.steel)
 
 
 ## Campus cats. They wander the lawns and paving; walk into one to pet it.
@@ -1107,7 +1188,7 @@ class CampusMap extends Node2D:
 			"T", "z", "U", "h": return Px.C.jade
 			"x": return Px.C.brown
 			"@": return Px.C.white
-		if ch in FLAVOUR or ch in "$cWPX":
+		if ch in FLAVOUR or ch in SHOP_DOORS or ch in "$cWPXS":
 			return Px.C.gold.darkened(0.3)
 		return Px.C.green
 
