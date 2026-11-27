@@ -29,4 +29,11 @@ static func build(include_difficulty := true) -> Array:
 		"change": func(_d): Game.opts.reduce_flash = not Game.opts.reduce_flash; Game.save_options()})
 	items.append({"text": "FULLSCREEN", "value": func(): return onoff(Game.opts.fullscreen),
 		"change": func(_d): Game.opts.fullscreen = not Game.opts.fullscreen; Game.apply_options(); Game.save_options()})
+	items.append({"text": "ANONYMOUS PLAY STATS", "value": func(): return onoff(Game.opts.stats),
+		"change": func(_d): Game.opts.stats = not Game.opts.stats; Game.save_options()})
+	for it in items:
+		var change: Callable = it.change
+		var value: Callable = it.value
+		var key: String = it.text
+		it.change = func(d): change.call(d); Analytics.track("option_changed", {"key": key, "value": value.call()})
 	return items

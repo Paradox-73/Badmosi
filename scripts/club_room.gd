@@ -14,6 +14,9 @@ var fight: Fight = null
 var phase := "intro"
 var fit_hold := 0.0
 var start_fight := false
+var _t0 := 0          # ticks when the club opened, for analytics
+var _lost0 := 0.0     # Attendance lost before this club
+var _ended := false   # club_end already sent
 
 
 func setup(args: Dictionary) -> void:
@@ -52,6 +55,9 @@ func _ready() -> void:
 		Game.detained.connect(_on_detained)
 	Game.sdc_warning.connect(_on_sdc)
 	Audio.play_music("hub")
+	_t0 = Time.get_ticks_msec()
+	_lost0 = float(Game.tallies.get("att_lost", 0.0))
+	Analytics.track("club_start", {"club": id, "first": "fight" if start_fight else "minigame"})
 	if Game.attendance <= 0.0:
 		Game.attendance = 100.0
 	if start_fight:
@@ -61,6 +67,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_track_end("quit", "fight" if fight else "minigame")
 	Game.end_club_buffs()
 	if Game.detained.is_connected(_on_detained):
 		Game.detained.disconnect(_on_detained)
@@ -191,7 +198,18 @@ func _on_fight_won() -> void:
 	_victory("flipped", ["CLUB BEATEN: FLIPPED THE TABLE", "BADMOSI POINTS COLLECTED IN THE FIGHT"])
 
 
+## club_end for analytics, sent once per visit. via: minigame, fight or flipped.
+func _track_end(result: String, via: String) -> void:
+	if _ended:
+		return
+	_ended = true
+	Analytics.track("club_end", {"club": id, "result": result, "via": via,
+		"seconds": (Time.get_ticks_msec() - _t0) / 1000,
+		"attendance_lost": roundi(float(Game.tallies.get("att_lost", 0.0)) - _lost0)})
+
+
 func _victory(how: String, lines: Array) -> void:
+	_track_end("won", "minigame" if how == "straight" else ("fight" if start_fight else "flipped"))
 	phase = "won"
 	Game.main.set_palette([], 0.0)
 	Audio.play_music("ending")
@@ -263,6 +281,7 @@ func _on_detained() -> void:
 	Audio.stop_music()
 	Audio.play("detained", 0.0)
 	Game.tally("expelled")
+	_track_end("lost", "fight" if fight else "minigame")
 	if not Game.practice:
 		Game.delete_slot(Game.slot)
 	var cp := CardPages.new()

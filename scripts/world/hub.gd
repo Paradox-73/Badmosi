@@ -347,6 +347,7 @@ func _walk(_delta: float) -> void:
 	if i == 0 and posts_hit.size() == POSTS.size():
 		posts_hit.clear()
 		Game.tally("laps")
+		Analytics.track("lap", {"n": int(Game.tallies.laps)})
 		Game.add_bp(25)
 		Game.add_hype(3)
 		Audio.play("semup", 0.0)

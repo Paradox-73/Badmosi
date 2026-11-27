@@ -66,7 +66,7 @@ var assist_double := false
 var opts := {
 	"music": 0.7, "sfx": 0.8, "clean_text": false, "shake": true,
 	"reduce_flash": false, "fullscreen": false, "rhythm_offset": 0, "crt": true,
-	"crt_curve": 3,
+	"crt_curve": 3, "stats": true, "player_id": "",
 }
 
 
@@ -202,6 +202,15 @@ func goto(screen: String, args := {}) -> void:
 		main.change(screen, args)
 
 
+## Where the player is, for analytics: the screen name, plus the club id in a club room.
+func where() -> String:
+	if main == null:
+		return ""
+	if main.screen_name == "club" and main.screen:
+		return "club:" + str(main.screen.get("id"))
+	return main.screen_name
+
+
 # ---------------------------------------------------------------- difficulty
 
 func diff_name() -> String:
@@ -267,6 +276,7 @@ func hurt(pct: float) -> void:
 		if dhairya <= 0.0:
 			rage_t = 6.0
 	attendance = maxf(0.0, attendance - loss)
+	tallies["att_lost"] = float(tallies.get("att_lost", 0.0)) + loss
 	stats_changed.emit()
 	if attendance <= 0.0 and sdc < SDC_MAX:
 		# 0% Attendance is an SDC warning and a refill to 50%; the 3rd one expels.
@@ -275,8 +285,10 @@ func hurt(pct: float) -> void:
 		if sdc < SDC_MAX:
 			attendance = 50.0
 			stats_changed.emit()
+			Analytics.track("sdc_warning", {"count": sdc, "where": where(), "run_seconds": int(run_time)})
 			sdc_warning.emit(sdc)
 		else:
+			Analytics.track("expelled", {"where": where(), "run_seconds": int(run_time), "cards": card_count(), "character": character})
 			detained.emit()
 
 
@@ -361,6 +373,7 @@ func buy(id: String) -> String:
 	if bp < int(it.price):
 		return "NOT ENOUGH BADMOSI POINTS, FRESHER."
 	add_bp(-int(it.price))
+	Analytics.track("purchase", {"item": id, "price": int(it.price), "shop": it.shop, "bp_after": bp})
 	if Items.equippable(id):
 		inventory[id] = 1
 		equip(id)
@@ -393,6 +406,7 @@ func equip(id: String) -> void:
 	if not owns(id) or not Items.equippable(id):
 		return
 	equipped[Items.get_item(id).kind] = id
+	Analytics.track("equip", {"slot": Items.get_item(id).kind, "item": id})
 	stats_changed.emit()
 
 
@@ -423,6 +437,7 @@ func buy_skill(id: String) -> String:
 		return "NOT ENOUGH BADMOSI POINTS, FRESHER."
 	add_bp(-cost)
 	skills[id] = skill_rank(id) + 1
+	Analytics.track("skill_upgrade", {"skill": id, "rank": skills[id], "cost": cost})
 	stats_changed.emit()
 	save_run()
 	return ""
@@ -450,6 +465,7 @@ func shift_meter(part: String, n: int, why := "") -> void:
 
 func set_quest(id: String, state: String) -> void:
 	quests[id] = state
+	Analytics.track("quest", {"quest": id, "state": state})
 	save_run()
 
 
@@ -457,6 +473,7 @@ func unlock(id: String) -> void:
 	if achievements.has(id):
 		return
 	achievements[id] = true
+	Analytics.track("achievement", {"id": id})
 	save_options()
 
 

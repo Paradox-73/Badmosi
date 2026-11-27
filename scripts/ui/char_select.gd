@@ -66,6 +66,9 @@ func _cell_at(p: Vector2) -> int:
 func _pick() -> void:
 	chosen = true
 	Game.character = Roster.ORDER[sel]
+	Analytics.track("character_pick", {"character": Game.character})
+	Analytics.track("session_start", {"character": Game.character, "difficulty": Game.diff_name(), "slot": Game.slot,
+		"new_run": true, "touch": DisplayServer.is_touchscreen_available()})
 	Audio.play("select", 0.0)
 	Audio.play_music("theme_" + Game.character)
 	await get_tree().create_timer(0.6).timeout

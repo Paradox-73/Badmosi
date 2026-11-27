@@ -20,7 +20,7 @@ func _ready() -> void:
 		{"text": "CREDITS", "on": func(): Game.goto("credits")},
 	]
 	if OS.get_name() != "Web":
-		items.append({"text": "QUIT", "on": func(): get_tree().quit()})
+		items.append({"text": "QUIT", "on": func(): Analytics.quit()})
 	menu = MenuList.new(items, 170)
 	menu.position = Vector2(Px.W / 2.0, 92)
 	menu.back.connect(func(): Game.goto("title"))

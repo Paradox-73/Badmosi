@@ -37,7 +37,7 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 
 | Folder | What it holds |
 |---|---|
-| `scripts/autoload/` | `Px` (palette, sprites drawn from text, pixel font helpers), `Game` (run state, options, input map, saving), `Audio` (chiptune synth and beat clock), `Fx` (hitstop, shake, comic words, pixel bursts, telegraphs) |
+| `scripts/autoload/` | `Px` (palette, sprites drawn from text, pixel font helpers), `Game` (run state, options, input map, saving), `Audio` (chiptune synth and beat clock), `Fx` (hitstop, shake, comic words, pixel bursts, telegraphs), `Analytics` (anonymous play stats, off until a Supabase project is set) |
 | `scripts/fight/` | The player, the five enemy archetypes, club heads with eight shared attack pieces, the Admin's phases, the fight manager and attack tokens |
 | `scripts/minigames/` | The base minigame (key card, penalties, timer, cursor) and one script per club game |
 | `scripts/club_room.gd` | One scene for every club: challenge, minigame, F-it switch, fight, results, membership card, 8-Bit headline |
@@ -46,6 +46,8 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 | `scripts/story/` | Flashback, opening and the Corner House ending |
 | `scripts/data/clubs.gd` | Every club's data: names, looks, palette, attacks, lines, headlines, ally perks |
 | `scripts/data/roster.gd` | The 21 playable characters: looks, perks, quirks, theme songs |
+| `scripts/data/items.gd` | Everything for sale: food, weapons, hats and outfits, with prices, shops and effects |
+| `scripts/data/skills.gd` | Skills bought with Badmosi Points: three ranks each, every rank a stat bonus |
 | `levels/*.txt` | Club rooms, one character per tile (24 x 12) |
 | `data/` | Quiz questions and DebSoc speech lines |
 | `shaders/` | Mosaic transition, sprite flash and Downscale, club palette, CRT filter |
@@ -96,6 +98,7 @@ Optional. Each one you free becomes an ally with a small perk.
 - On campus, I (or RB) opens a campus map with you, the guards and every door.
 - The window opens at the largest sharp scale that fits your screen, so 1366 x 768 laptops get the whole game.
 - The mouse pointer hides while you play with keys or a pad.
+- Options has ANONYMOUS PLAY STATS (on by default). When on, the game sends anonymous events (club results, purchases, SDC warnings) with a random install id, and nothing else. Turn it off and nothing is sent.
 
 In fights, the Admin sabotages you every 15 seconds or so: a ceiling collapse, a falling lift, a power cut, the wifi going down (no specials), a random fine, or a fire extinguisher full of foam.
 

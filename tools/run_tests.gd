@@ -141,6 +141,11 @@ func _process(_d: float) -> bool:
 		check(sk.cost.size() == sk.max and Roster.PERK_NAMES.has(sk.effect), sid + " has a cost per rank and a real stat")
 	for iid in Items.DATA:
 		check(Items.get_item(iid).has_all(["name", "kind", "price", "shop", "desc", "effect", "sprite"]), iid + " has every item field")
+	# Analytics stays silent while no Supabase project is set.
+	var An = root.get_node("Analytics")
+	An.track("lap", {"n": 1})
+	check(An.queue.is_empty() and An.flush() == null, "no Supabase URL: nothing is queued or sent")
+	check("Prefer: return=minimal" in An._headers() and "Authorization: Bearer " + An.SUPABASE_ANON_KEY in An._headers(), "event POSTs carry the Supabase headers")
 	# SEM UP and specials.
 	G.new_run()
 	check(G.unlocked_specials().size() == 1, "only Downscale at the start")
