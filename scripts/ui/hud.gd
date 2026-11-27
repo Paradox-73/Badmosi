@@ -1,6 +1,6 @@
 class_name Hud
 extends Node2D
-## The 24 px band at the top: Attendance, Proxies, SEM, Badmosi Points, the special
+## The 24 px band at the top: Attendance, SDC warnings, SEM, Badmosi Points, the special
 ## and Hype in fights, or the minigame's goal. Also the club head's health bar.
 
 var mode := "fight"     # fight, minigame or hub
@@ -29,8 +29,14 @@ func _draw() -> void:
 		var filled := att >= (i + 1) * 4 - 2
 		draw_rect(Rect2(bx + i * 3, 3, 2, 7), col if filled else Px.C.plum)
 	Px.text(self, "%d%%" % roundi(att), Vector2(bx + 78, 3), col)
-	var right := "PROXY x%d  SEM %d  %d BP" % [Game.proxies, Game.sem, Game.bp]
-	Px.text(self, right, Vector2(Px.W - Px.text_w(right) - 3, 3), Px.C.white)
+	var right := "SEM %d  %d BP" % [Game.sem, Game.bp]
+	var rx := Px.W - Px.text_w(right) - 3
+	Px.text(self, right, Vector2(rx, 3), Px.C.white)
+	# SDC warnings as pips: red for each one taken.
+	var sx := rx - 8 - Game.SDC_MAX * 5
+	Px.text(self, "SDC", Vector2(sx - Px.text_w("SDC") - 3, 3), Px.C.red if Game.sdc > 0 else Px.C.steel)
+	for i in Game.SDC_MAX:
+		draw_rect(Rect2(sx + i * 5, 4, 4, 5), Px.C.red if i < Game.sdc else Px.C.plum)
 	if low and int(_t * 4) % 2 == 0:
 		Px.text(self, "LOW!", Vector2(bx + 104, 3), Px.C.red)
 	if mode == "fight":

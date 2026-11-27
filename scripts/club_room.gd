@@ -50,7 +50,7 @@ func _ready() -> void:
 	Game.main.ui.add_child(hud)
 	if not Game.detained.is_connected(_on_detained):
 		Game.detained.connect(_on_detained)
-	Game.proxy_used.connect(_on_proxy)
+	Game.sdc_warning.connect(_on_sdc)
 	Audio.play_music("hub")
 	if Game.attendance <= 0.0:
 		Game.attendance = 100.0
@@ -64,8 +64,8 @@ func _exit_tree() -> void:
 	Game.end_club_buffs()
 	if Game.detained.is_connected(_on_detained):
 		Game.detained.disconnect(_on_detained)
-	if Game.proxy_used.is_connected(_on_proxy):
-		Game.proxy_used.disconnect(_on_proxy)
+	if Game.sdc_warning.is_connected(_on_sdc):
+		Game.sdc_warning.disconnect(_on_sdc)
 
 
 func _intro() -> void:
@@ -245,11 +245,13 @@ func _leave() -> void:
 		Game.goto("hub", {"from": id})
 
 
-func _on_proxy() -> void:
-	Audio.play("proxy", 0.0)
-	Fx.word("PROXY! A FRIEND MARKED YOU PRESENT", Vector2(Px.W / 2.0, 60), Px.C.lime)
+func _on_sdc(count: int) -> void:
+	Audio.play("stamp", 0.0)
+	Fx.word("SDC WARNING %d/%d! ATTENDANCE BACK TO 50%%" % [count, Game.SDC_MAX], Vector2(Px.W / 2.0, 60), Px.C.red)
 
 
+## The 3rd SDC warning. A practice club just starts over; a real run is over
+## and its save slot is cleared.
 func _on_detained() -> void:
 	if phase == "detained":
 		return
@@ -260,36 +262,40 @@ func _on_detained() -> void:
 		fight.over = true
 	Audio.stop_music()
 	Audio.play("detained", 0.0)
-	Game.tally("detained")
+	Game.tally("expelled")
+	if not Game.practice:
+		Game.delete_slot(Game.slot)
 	var cp := CardPages.new()
 	cp.pages = [_detained_page]
-	cp.choices = ["RE-EXAM", "BACK TO HUB"]
+	cp.choices = ["RE-EXAM", "BACK TO CLUB SELECT"] if Game.practice else ["NEW RUN", "MAIN MENU"]
 	Game.main.ui.add_child(cp)
 	var c: int = await cp.chosen
-	Game.attendance = 100.0
-	Game.stats_changed.emit()
-	if c == 0:
-		Game.goto("club", {"id": id})
+	if Game.practice:
+		Game.sdc = 0
+		Game.attendance = 100.0
+		Game.stats_changed.emit()
+		Game.goto("club" if c == 0 else "club_select", {"id": id})
 	else:
-		Game.goto("hub" if not Game.practice else "club_select", {"from": id})
+		Game.new_run()
+		Game.goto("char_select" if c == 0 else "menu")
 
 
-## Game over: the Admin emails your parents. The mail types itself out.
+## Game over: the SDC's expulsion letter to you and your parents. It types itself out.
 func _detained_page(ci: Node2D, t: float) -> void:
-	Px.text_c(ci, "DETAINED", Px.W / 2.0, 8, Px.C.red, 16)
+	Px.text_c(ci, "EXPELLED", Px.W / 2.0, 8, Px.C.red, 16)
 	var r := Rect2(40, 28, Px.W - 80, 100)
 	ci.draw_rect(r, Px.C.white)
 	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 12)), Px.C.blue)
 	Px.text(ci, "NEW MAIL", r.position + Vector2(4, 2), Px.C.white, 8, false)
 	var lines := [
-		"FROM: admin.office@campus",
-		"TO: PARENTS OF %s" % Game.char_name(),
-		"SUBJECT: ATTENDANCE 0% - IMMEDIATE ACTION",
+		"FROM: sdc.office@campus",
+		"TO: %s; CC: PARENTS" % Game.char_name(),
+		"SUBJECT: 3RD SDC WARNING - EXPULSION",
 		"",
-		"DEAR PARENT,",
-		"YOUR WARD WAS FOUND HAVING FUN WITHOUT",
-		"APPROVAL (CIRCULAR NO. 404). ATTENDANCE: 0%.",
-		"KINDLY CALL YOUR WARD. TODAY.",
+		"DEAR STUDENT,",
+		"THE DISCIPLINARY COMMITTEE FOUND YOU HAVING",
+		"FUN WITHOUT APPROVAL 3 TIMES (CIRCULAR 404).",
+		"YOU ARE EXPELLED. RETURN YOUR ID CARD. TODAY.",
 	]
 	var shown := int(t * 60.0)
 	var y := r.position.y + 15

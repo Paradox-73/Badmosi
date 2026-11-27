@@ -1,10 +1,12 @@
 extends Node
-## Run state (Attendance, Proxies, Badmosi Points, SEM, club cards), options,
+## Run state (Attendance, SDC warnings, Badmosi Points, SEM, club cards), options,
 ## the input map, and screen changes.
 
-signal detained
-signal proxy_used
+signal detained              # the 3rd SDC warning: expelled, the run is over
+signal sdc_warning(count: int)
 signal stats_changed
+
+const SDC_MAX := 3
 
 const SAVE_PATH := "user://save.json"  # the old single save, moved into slot 1
 const SLOTS := 3
@@ -30,7 +32,7 @@ var main: Node = null
 
 # Run state
 var attendance := 100.0
-var proxies := 1
+var sdc := 0             # SDC warnings taken this run, 0..SDC_MAX
 var bp := 0             # Badmosi Points, the money
 var credits := 0
 var sem := 1
@@ -222,7 +224,7 @@ func max_attackers() -> int:
 
 func new_run() -> void:
 	attendance = 100.0
-	proxies = 3 if difficulty == 0 else 1
+	sdc = 0
 	bp = 0
 	credits = 0
 	sem = 1
@@ -253,12 +255,14 @@ func hurt(pct: float) -> void:
 			rage_t = 6.0
 	attendance = maxf(0.0, attendance - loss)
 	stats_changed.emit()
-	if attendance <= 0.0:
-		if proxies > 0:
-			proxies -= 1
+	if attendance <= 0.0 and sdc < SDC_MAX:
+		# 0% Attendance is an SDC warning and a refill to 50%; the 3rd one expels.
+		sdc += 1
+		tally("sdc")
+		if sdc < SDC_MAX:
 			attendance = 50.0
-			proxy_used.emit()
 			stats_changed.emit()
+			sdc_warning.emit(sdc)
 		else:
 			detained.emit()
 
@@ -388,7 +392,7 @@ func tally(key: String, n := 1) -> void:
 
 
 func is_detained() -> bool:
-	return attendance <= 0.0 and proxies <= 0
+	return sdc >= SDC_MAX
 
 
 func card_count() -> int:
@@ -438,8 +442,8 @@ func beat_club(id: String, how: String) -> bool:
 	if first:
 		if ally_effect("heal_on_free"):
 			heal(15)
-		if Clubs.ALLIES.get(id, {}).get("effect", "") == "proxy":
-			proxies += 1
+		if Clubs.ALLIES.get(id, {}).get("effect", "") == "sdc_clear":
+			sdc = maxi(0, sdc - 1)
 	credits += 100
 	var up := false
 	if first and sem < 8:
@@ -477,7 +481,7 @@ func pix_look() -> Dictionary:
 func save_run() -> void:
 	if practice:
 		return
-	var d := {"attendance": attendance, "proxies": proxies, "bp": bp,
+	var d := {"attendance": attendance, "sdc": sdc, "bp": bp,
 		"credits": credits, "sem": sem, "cards": cards, "difficulty": difficulty,
 		"character": character, "buffs": buffs, "tallies": tallies,
 		"run_time": run_time, "speedrun": speedrun, "order": [truffles_t, order_item]}
@@ -525,7 +529,7 @@ func load_run(n := slot) -> bool:
 		return false
 	slot = n
 	attendance = maxf(30.0, float(d.get("attendance", 100)))
-	proxies = int(d.get("proxies", 1))
+	sdc = int(d.get("sdc", 0))
 	bp = int(d.get("bp", d.get("pixels", 0)))  # saves before BP stored "pixels"
 	credits = int(d.get("credits", 0))
 	sem = int(d.get("sem", 1))

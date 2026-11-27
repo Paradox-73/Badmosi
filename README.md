@@ -58,8 +58,8 @@ Play in the browser: https://paradox-73.github.io/Badmosi/ (rebuilt on every pus
 Pick a character, then walk the campus. It follows the campus Keep Fit board: the main gate beside the football and cricket ground, the fountain lawn, Aryabhatta, the Visvesvaraya and Lilavati hostels with the big tree on the lawn between them, the basketball and volleyball/tennis courts, Ramanujan with the Thinker's statue facing the ground, and the MPH and Bhaskara block around one courtyard. The orange jogging track is the board's 1 km loop. At its corner below Visvesvaraya is the barber who gave Betala his bald cut: the BETALA CUT is +25% speed and +3 hype for two clubs (Betala keeps it all run). Walk into a door to see the clubs inside; each board lists the MAIN clubs (needed for the SAC) before the SIDE clubs (optional, each frees an ally). Beat a club's game to free it and get its card. Free all thirteen to open the SAC room in the MPH; beat the SAC to open the Admin's office at Aryabhatta reception.
 
 College life is the rule set:
-- **Attendance** is your health. Every minigame mistake and every hit costs some. At 0% you are **DETAINED**, and the Admin emails your parents.
-- A **Proxy** is an extra life: a friend marks you present.
+- **Attendance** is your only health. Every minigame mistake and every hit costs some. At 0% you get an **SDC warning** from the disciplinary committee and Attendance refills to 50%. The HUD shows warnings as three pips.
+- The **3rd SDC warning** expels you: the SDC emails you and your parents, and the run is over.
 - **Badmosi Points (BP)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone.
 - Each new club card is a **SEM UP**: more fight damage, smaller Attendance losses.
 - Every 3 cards unlock a new fight special.
@@ -166,7 +166,7 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 | Zense, the developers' club | Bug squash, but green crawlers are features | Pixel-font code | shorter wifi outages |
 | Vinci, the art club | Paint a pixel painting from memory | The whole game is pixel art | -10% Attendance loss |
 | DebSoc, the debating society | Point of order: object only to fallacies | Pixel audience meter | halves every fine |
-| Parvaaz, the theatre club | Stage fright: dodge the spotlights | Dithered pixel spotlights | +1 Proxy |
+| Parvaaz, the theatre club | Stage fright: dodge the spotlights | Dithered pixel spotlights | clears one SDC warning when freed |
 | The SAC | House rules that change every 10 seconds | Pixel rule banners | - |
 | The Admin | Form 404: a quick round of each club's game, then a stamp | The Admin upscales itself into giant pixels | - |
 

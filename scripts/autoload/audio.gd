@@ -159,7 +159,7 @@ func _make_sfx(name: String) -> AudioStreamWAV:
 		"sting": b = _cat([_tone(392, 0.08, "square", 0.3), _tone(523, 0.08, "square", 0.3), _tone(784, 0.3, "square", 0.3, 0.002, 1.0)])
 		"semup": b = _cat([_tone(523, 0.08, "square", 0.3), _tone(659, 0.08, "square", 0.3), _tone(784, 0.08, "square", 0.3), _tone(1047, 0.35, "square", 0.3)])
 		"detained": b = _cat([_tone(392, 0.2, "square", 0.3), _tone(370, 0.2, "square", 0.3), _tone(349, 0.2, "square", 0.3), _tone(330, 0.6, "square", 0.3)])
-		"proxy": b = _cat([_tone(523, 0.06, "tri", 0.4), _tone(784, 0.06, "tri", 0.4), _tone(1047, 0.2, "tri", 0.4)])
+		"chime": b = _cat([_tone(523, 0.06, "tri", 0.4), _tone(784, 0.06, "tri", 0.4), _tone(1047, 0.2, "tri", 0.4)])
 		"squash": b = _cat([_tone(150, 0.04, "square", 0.5, 0.001, 0.5, -12), _tone(800, 0.08, "noise", 0.35)])
 		"shutter": b = _cat([_tone(4000, 0.03, "noise", 0.4), _tone(2000, 0.05, "noise", 0.35)])
 		"card": b = _cat([_tone(1047, 0.06, "tri", 0.4), _tone(1319, 0.06, "tri", 0.4), _tone(1568, 0.06, "tri", 0.4), _tone(2093, 0.25, "tri", 0.4)])

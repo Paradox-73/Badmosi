@@ -117,7 +117,7 @@ func _report() -> void:
 		["FINES PAID", "%d BP" % int(tl.get("fines", 0))],
 		["CAUGHT BY SECURITY", str(int(tl.get("caught", 0)))],
 		["ADMIN SABOTAGES SURVIVED", str(int(tl.get("sabotage", 0)))],
-		["DETAINED (PARENTS MAILED)", str(int(tl.get("detained", 0)))],
+		["SDC WARNINGS", str(int(tl.get("sdc", 0)))],
 		["JUICY INCIDENTS", str(int(tl.get("juicy", 0)))],
 		["TRUFFLES ORDERS", str(int(tl.get("truffles", 0)))],
 		["CATS PETTED (KINDS FOUND)", "%d (%d/7)" % [int(tl.get("cats", 0)), tl.keys().filter(func(k): return k.begins_with("cat_")).size()]],

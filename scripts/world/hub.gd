@@ -118,7 +118,6 @@ const MENU := [
 	{"name": "VEG PUFF", "price": 60, "desc": "+40% ATTENDANCE"},
 	{"name": "MASALA DOSA", "price": 120, "desc": "FULL ATTENDANCE"},
 	{"name": "FILTER COFFEE", "price": 80, "desc": "FULL HYPE"},
-	{"name": "PROXY SLIP", "price": 200, "desc": "+1 PROXY (MAX 3)"},
 ]
 const RIDER := {"hair": "ink", "skin": "skin2", "cloth": "red", "shade": "maroon", "accent": "gold", "pants": "ink", "hat": "cap"}
 const JUICY_RIDER := {"hair": "ink", "skin": "skin3", "cloth": "orange", "shade": "brown", "accent": "lime", "pants": "navy", "hat": "cap"}
@@ -325,7 +324,7 @@ func _process(delta: float) -> void:
 		else:
 			healed = true
 			Game.heal(100)
-			Audio.play("proxy", 0.0)
+			Audio.play("chime", 0.0)
 			_say([{"who": "AIKYAM VOLUNTEER", "text": "SOCIAL SERVICE! FREE CHECK-UP. ATTENDANCE BACK TO 100%.", "look": _aikyam()}])
 
 
@@ -378,7 +377,7 @@ func _room_v121() -> void:
 				Game.tally("naps")
 				Game.heal(100)
 				Game.add_hype(5)
-				Audio.play("proxy", 0.0)
+				Audio.play("chime", 0.0)
 				Game.save_run()
 				_close_overlay()
 				_say([{"who": Game.char_name(), "text": "BADMOSI'S BED. STILL SMELLS OF MAGGI AND REBELLION. FULLY RESTED.", "look": Game.pix_look()}])},
@@ -556,12 +555,6 @@ func _buy(item: Dictionary, bg: BoardBg) -> void:
 		"VEG PUFF": Game.heal(40)
 		"MASALA DOSA": Game.heal(100)
 		"FILTER COFFEE": Game.add_hype(10)
-		"PROXY SLIP":
-			if Game.proxies >= 3 or Game.difficulty == 2:
-				bg.note = "PROXY SLIPS ARE SOLD OUT." if Game.difficulty == 2 else "YOU HAVE 3 ALREADY. GREEDY."
-				Audio.play("wrong", 0.0)
-				return
-			Game.proxies += 1
 		"COLD COFFEE": Game.add_buff("speed")
 		"CAPPUCCINO": Game.add_buff("guard")
 		"BROWNIE": Game.heal(30)

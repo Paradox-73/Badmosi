@@ -1,5 +1,5 @@
 extends SceneTree
-## Rule tests: Attendance penalties, Proxies, SEM UP, specials, the 404
+## Rule tests: Attendance penalties, SDC warnings, SEM UP, specials, the 404
 ## expression check, the room parser and the piano's note columns.
 ## godot --headless --path . --script res://tools/run_tests.gd
 
@@ -83,21 +83,28 @@ func _process(_d: float) -> bool:
 	G.attendance = 100.0
 	G.hurt(10.0)
 	check(is_equal_approx(G.attendance, 91.0), "freed Vinci cuts losses by 10%")
-	var p0: int = G.proxies
-	G.beat_club("parvaaz", "straight")
-	check(G.proxies == p0 + 1, "freeing Parvaaz gives a Proxy")
+	# SDC warnings: 0% Attendance is a warning and a refill to 50%; the 3rd expels.
 	G.new_run()
-	# Proxies.
-	G.new_run()
-	G.proxies = 1
-	G.attendance = 5.0
-	G.hurt(10.0)
-	check(is_equal_approx(G.attendance, 50.0) and G.proxies == 0, "a Proxy revives at 50%")
+	var warned := []
 	var detained := [false]
+	G.sdc_warning.connect(func(n): warned.append(n))
 	G.detained.connect(func(): detained[0] = true)
 	G.attendance = 5.0
 	G.hurt(10.0)
-	check(detained[0], "no Proxy left means DETAINED")
+	check(is_equal_approx(G.attendance, 50.0) and G.sdc == 1 and warned == [1] and not detained[0], "0% Attendance is SDC warning 1 and refills to 50%")
+	G.sdc = 1
+	G.beat_club("parvaaz", "straight")
+	check(G.sdc == 0, "freeing Parvaaz clears one SDC warning")
+	G.sdc = 1
+	G.attendance = 5.0
+	G.hurt(10.0)
+	check(G.sdc == 2 and not detained[0] and not G.is_detained(), "the 2nd SDC warning still plays on")
+	G.attendance = 5.0
+	G.hurt(10.0)
+	check(G.sdc == 3 and detained[0] and G.is_detained() and warned == [1, 2], "the 3rd SDC warning expels")
+	detained[0] = false
+	G.hurt(10.0)
+	check(G.sdc == 3 and not detained[0], "hits after expulsion add no 4th warning")
 	# SEM UP and specials.
 	G.new_run()
 	check(G.unlocked_specials().size() == 1, "only Downscale at the start")
@@ -150,7 +157,7 @@ func _process(_d: float) -> bool:
 	check(not G.slot_used(2) and not G.load_run(2), "a deleted slot is empty")
 	FileAccess.open(G.slot_path(2), FileAccess.WRITE).store_string(JSON.stringify({"pixels": 345, "proxies": 2, "sem": 3}))
 	G.new_run()
-	check(G.load_run(2) and G.bp == 345, "an old save's pixels load as BP")
+	check(G.load_run(2) and G.bp == 345 and G.sdc == 0, "an old save's pixels load as BP, and old Proxies are not SDC warnings")
 	G.delete_slot(2)
 	for n in kept:
 		if kept[n] == null:

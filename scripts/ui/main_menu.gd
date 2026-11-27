@@ -68,6 +68,6 @@ func _draw() -> void:
 	Px.text_c(self, "BADMOSI", Px.W / 2.0, 24, Px.C.gold, 24)
 	Px.text_c(self, "A PIXEL ADVENTURE AT IIIT-B", Px.W / 2.0, 52, Px.C.steel)
 	if diff_menu and is_instance_valid(diff_menu):
-		var lines := ["HD: HALF DAMAGE, WIDER WINDOWS, 3 PROXIES", "SD: AS DESIGNED", "8-BIT: HARDER, NO SPARE PROXIES"]
+		var lines := ["HD: HALF DAMAGE, WIDER WINDOWS, MORE TIME", "SD: AS DESIGNED", "8-BIT: HARDER, MORE ENEMIES, TORCH GUARDS"]
 		Px.text_c(self, lines[diff_menu.sel], Px.W / 2.0, 150, Px.C.mist)
 	Px.text_c(self, "J/ENTER: SELECT   K/ESC: BACK   ARROWS/WASD: MOVE", Px.W / 2.0, Px.H - 10, Px.C.slate)
