@@ -23,31 +23,31 @@ const SLOTS := ["weapon", "hat", "outfit"]
 
 const DATA := {
 	# Bhaskara canteen
-	"chai": {"name": "CHAI", "kind": "food", "price": 30, "shop": "bhaskara", "desc": "+20% ATTENDANCE",
+	"chai": {"name": "CHAI", "kind": "food", "price": 75, "shop": "bhaskara", "desc": "+20% ATTENDANCE",
 		"effect": {"heal": 20}, "sprite": "mug"},
-	"veg_puff": {"name": "VEG PUFF", "kind": "food", "price": 60, "shop": "bhaskara", "desc": "+40% ATTENDANCE",
+	"veg_puff": {"name": "VEG PUFF", "kind": "food", "price": 150, "shop": "bhaskara", "desc": "+40% ATTENDANCE",
 		"effect": {"heal": 40}, "sprite": ""},
-	"masala_dosa": {"name": "MASALA DOSA", "kind": "food", "price": 120, "shop": "bhaskara", "desc": "FULL ATTENDANCE",
+	"masala_dosa": {"name": "MASALA DOSA", "kind": "food", "price": 300, "shop": "bhaskara", "desc": "FULL ATTENDANCE",
 		"effect": {"heal": 100}, "sprite": ""},
-	"filter_coffee": {"name": "FILTER COFFEE", "kind": "food", "price": 80, "shop": "bhaskara", "desc": "FULL HYPE",
+	"filter_coffee": {"name": "FILTER COFFEE", "kind": "food", "price": 200, "shop": "bhaskara", "desc": "FULL HYPE",
 		"effect": {"hype": 10}, "sprite": "mug"},
 	"fire_extinguisher": {"name": "EXTINGUISHER", "kind": "weapon", "price": 3000, "shop": "bhaskara",
 		"desc": "+15% DMG, 2X ON THE ADMIN, FOAM",
 		"effect": {"dmg": 0.15, "admin_dmg": 1.0, "knockback": 0.6}, "sprite": ""},
 	# Coffee Cove
-	"cold_coffee": {"name": "COLD COFFEE", "kind": "food", "price": 60, "shop": "coffee_cove", "desc": "+25% SPEED, NEXT CLUB",
+	"cold_coffee": {"name": "COLD COFFEE", "kind": "food", "price": 150, "shop": "coffee_cove", "desc": "+25% SPEED, NEXT CLUB",
 		"effect": {"buff": "speed"}, "sprite": "mug"},
-	"cappuccino": {"name": "CAPPUCCINO", "kind": "food", "price": 70, "shop": "coffee_cove", "desc": "-25% ATT. LOSS, NEXT CLUB",
+	"cappuccino": {"name": "CAPPUCCINO", "kind": "food", "price": 175, "shop": "coffee_cove", "desc": "-25% ATT. LOSS, NEXT CLUB",
 		"effect": {"buff": "guard"}, "sprite": "mug"},
-	"brownie": {"name": "BROWNIE", "kind": "food", "price": 40, "shop": "coffee_cove", "desc": "+30% ATTENDANCE",
+	"brownie": {"name": "BROWNIE", "kind": "food", "price": 100, "shop": "coffee_cove", "desc": "+30% ATTENDANCE",
 		"effect": {"heal": 30}, "sprite": ""},
 	# Barber
-	"betala_cut": {"name": "BETALA CUT", "kind": "food", "price": 50, "shop": "barber", "desc": "BALD: +25% SPEED, +3 HYPE, 2 CLUBS",
+	"betala_cut": {"name": "BETALA CUT", "kind": "food", "price": 125, "shop": "barber", "desc": "BALD: +25% SPEED, +3 HYPE, 2 CLUBS",
 		"effect": {"buff": "speed", "clubs": 2, "hype": 3}, "sprite": ""},
 	# Phone delivery
-	"truffles": {"name": "TRUFFLES", "kind": "food", "price": 150, "shop": "phone", "desc": "BURGER: FULL ATT., +25% DMG",
+	"truffles": {"name": "TRUFFLES", "kind": "food", "price": 375, "shop": "phone", "desc": "BURGER: FULL ATT., +25% DMG",
 		"effect": {"order": true}, "sprite": ""},
-	"juicy": {"name": "JUICY", "kind": "food", "price": 40, "shop": "phone", "desc": "JUICE: +30% ATT. (RISKY)",
+	"juicy": {"name": "JUICY", "kind": "food", "price": 100, "shop": "phone", "desc": "JUICE: +30% ATT. (RISKY)",
 		"effect": {"order": true}, "sprite": ""},
 	# Weapons sold off campus for now
 	"steel_ruler": {"name": "STEEL RULER", "kind": "weapon", "price": 600, "shop": "stationery", "desc": "+10% FIGHT DAMAGE",

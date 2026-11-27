@@ -146,6 +146,13 @@ func _process(_d: float) -> bool:
 	An.track("lap", {"n": 1})
 	check(An.queue.is_empty() and An.flush() == null, "no Supabase URL: nothing is queued or sent")
 	check("Prefer: return=minimal" in An._headers() and "Authorization: Bearer " + An.SUPABASE_ANON_KEY in An._headers(), "event POSTs carry the Supabase headers")
+	# Economy: the 3000 BP extinguisher takes about 5 to 6 clubs of SD play, with a veg puff (150 BP) bought per club.
+	var straight_bp := int((210 + 490 * 0.7) * 1.5)
+	var A: Dictionary = load("res://scripts/fight/enemy.gd").ARCH
+	var fight_bp: int = A.member.value + A.thrower.value + 3 * A.junior.value + A.senior.value + A.coordinator.value + 280
+	var per_club: float = (straight_bp + fight_bp) / 2.0 - Items.get_item("veg_puff").price
+	var clubs_needed: float = Items.get_item("fire_extinguisher").price / per_club
+	check(clubs_needed >= 5.0 and clubs_needed <= 6.5, "the extinguisher costs 5 to 6.5 clubs of play (%.1f)" % clubs_needed)
 	# SEM UP and specials.
 	G.new_run()
 	check(G.unlocked_specials().size() == 1, "only Downscale at the start")

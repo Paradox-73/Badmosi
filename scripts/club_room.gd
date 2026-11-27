@@ -174,7 +174,7 @@ func _watch_boss() -> void:
 
 func _on_game_finished(won: bool, acc: float) -> void:
 	if won:
-		var earned := int((60 + 140 * acc) * 1.5)
+		var earned := int((210 + 490 * acc) * 1.5)
 		Game.add_bp(earned)
 		_victory("straight", ["CLUB BEATEN: PLAYED IT STRAIGHT", "ACCURACY %d%%" % roundi(acc * 100), "RESPECT BONUS +50%%", "+%d BP" % earned])
 	else:

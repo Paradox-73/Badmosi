@@ -68,11 +68,11 @@ func setup_boss(club_id: String) -> void:
 	var d: Dictionary = Clubs.get_club(club_id)
 	attacks = d.attacks
 	arch = "boss"
-	stats = {"hp": 120, "speed": 30, "dmg": 8, "windup": 0.5, "value": 80}
+	stats = {"hp": 120, "speed": 30, "dmg": 8, "windup": 0.5, "value": 280}
 	is_admin = club_id == "admin"
 	max_hp = (520.0 if is_admin else 300.0) * Clubs.hp_mult()
 	hp = max_hp
-	value = 80
+	value = 280
 	if is_admin:
 		sprite.texture = admin_tex()
 		sprite.offset = Vector2(0, -16)

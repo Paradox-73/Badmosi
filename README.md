@@ -62,7 +62,7 @@ Pick a character, then walk the campus. It follows the campus Keep Fit board: th
 College life is the rule set:
 - **Attendance** is your only health. Every minigame mistake and every hit costs some. At 0% you get an **SDC warning** from the disciplinary committee and Attendance refills to 50%. The HUD shows warnings as three pips.
 - The **3rd SDC warning** expels you: the SDC emails you and your parents, and the run is over.
-- **Badmosi Points (BP)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone.
+- **Badmosi Points (BP)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone. A club won straight pays about 830 BP at 70% accuracy, a club fight drops about 540 BP, and a chai is 75 BP. The **fire extinguisher** (3000 BP, Bhaskara canteen) hits the Admin twice as hard and sprays foam that shoves enemies further: about five or six clubs of saving.
 - Each new club card is a **SEM UP**: more fight damage, smaller Attendance losses.
 - Every 3 cards unlock a new fight special.
 
@@ -70,7 +70,7 @@ On campus:
 - **Security guards** patrol the paths like Pac-Man ghosts. Get spotted on a path and they chase you. Caught means a loitering fine and a walk back to the gate.
 - **Coffee Cove** (Aryabhatta and Ramanujan): cold coffee for speed, cappuccino for smaller Attendance losses, brownies to heal. Food buffs last until the end of your next club.
 - **Your phone** (L, or Y on a pad): order Truffles or Juicy. A rider leaves the main gate 20 seconds later and walks to wherever you are. A Truffles burger is a full heal and more fight damage. Juicy is cheap and heals a little; sometimes it ends in *pet kharab*: slower, with washroom breaks.
-- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +25 BP and hype. The HUD shows how far you have walked.
+- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +90 BP and hype. The HUD shows how far you have walked.
 - **Campus cats** wander the lawns. Walk into one to pet it. Some are rare; the report card counts how many kinds you found.
 - **Visvesvaraya V121** was Badmosi's room. Nap on the bed for full Attendance (once per club beaten), or look at the photo on the wall to replay the flashback.
 - On **8-BIT** difficulty the guards carry torches: they see a cone ahead of them, off the paths too, and the cone is drawn on the ground.

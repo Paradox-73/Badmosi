@@ -348,10 +348,10 @@ func _walk(_delta: float) -> void:
 		posts_hit.clear()
 		Game.tally("laps")
 		Analytics.track("lap", {"n": int(Game.tallies.laps)})
-		Game.add_bp(25)
+		Game.add_bp(90)
 		Game.add_hype(3)
 		Audio.play("semup", 0.0)
-		Fx.word("LAP %d! +25 BP" % int(Game.tallies.laps), player.center() + Vector2(0, -18), Px.C.lime)
+		Fx.word("LAP %d! +90 BP" % int(Game.tallies.laps), player.center() + Vector2(0, -18), Px.C.lime)
 	posts_hit[i] = true
 
 
@@ -416,10 +416,10 @@ func _pet(cat: Cat) -> void:
 	Audio.play("select", 0.0)
 	Fx.word("<3", cat.position + Vector2(0, -14), Px.C.pink)
 	if cat.rare():
-		Game.add_bp(20)
+		Game.add_bp(70)
 	if cat.rare() or new_kind:
 		var found := Cat.KINDS.filter(func(k): return Game.tallies.has("cat_" + k[0])).size()
-		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +20 BP" if cat.rare() else ""]}])
+		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +70 BP" if cat.rare() else ""]}])
 	Game.save_run()
 
 
@@ -459,7 +459,7 @@ func _spawn_guards() -> void:
 func _caught(gd: Guard) -> void:
 	gd.stop_t = 3.0
 	gd.chase_t = 0.0
-	var paid := Game.fine(30)
+	var paid := Game.fine(75)
 	Game.tally("caught")
 	Audio.play("whistle", 0.0)
 	await _say([{"who": "SECURITY", "text": "ID CARD? ... LOITERING FINE: %d BP." % paid, "look": Guard.LOOK}])

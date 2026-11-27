@@ -44,7 +44,7 @@ func _process(_d: float) -> bool:
 		1:
 			G.slot = 0  # autosaves go to a file no player slot uses
 			G.new_run()
-			G.bp = 500
+			G.bp = 1000
 			main.change("hub", {})
 			wait = 30
 		2:
@@ -65,7 +65,7 @@ func _process(_d: float) -> bool:
 			tap("accept")
 			wait = 5
 		6:
-			check(is_equal_approx(G.attendance, 70.0) and G.bp == 470, "chai heals 20% for 30 BP")
+			check(is_equal_approx(G.attendance, 70.0) and G.bp == 925, "chai heals 20% for 75 BP")
 			tap("cancel")
 			wait = 5
 		7:
@@ -97,7 +97,7 @@ func _process(_d: float) -> bool:
 			tap("accept")
 			wait = 5
 		14:
-			check(G.has_buff("speed") and G.bp == 410, "cold coffee gives the speed buff for 60 BP")
+			check(G.has_buff("speed") and G.bp == 775, "cold coffee gives the speed buff for 150 BP")
 			tap("cancel")
 			wait = 5
 		15:
@@ -107,7 +107,7 @@ func _process(_d: float) -> bool:
 			tap("accept")
 			wait = 5
 		17:
-			check(G.truffles_t > 0.0 and G.bp == 260, "a Truffles order on the phone costs 150 BP and starts the timer")
+			check(G.truffles_t > 0.0 and G.bp == 400, "a Truffles order on the phone costs 375 BP and starts the timer")
 			tap("cancel")
 			G.truffles_t = 0.0
 			G.attendance = 40.0
@@ -133,7 +133,7 @@ func _process(_d: float) -> bool:
 			wait = 5
 		21:
 			var gd = main.screen.guards[0]
-			check(G.bp == 70 and G.tallies.get("fines", 0) == 30 and G.tallies.get("caught", 0) == 1 and gd.stop_t > 2.9, "a guard fines 30 BP and stands still")
+			check(G.bp == 25 and G.tallies.get("fines", 0) == 75 and G.tallies.get("caught", 0) == 1 and gd.stop_t > 2.9, "a guard fines 75 BP and stands still")
 			close_dialogues()
 			check(main.screen.player.position == main.screen._gate_pos(), "a caught player goes back to the gate")
 			wait = 5

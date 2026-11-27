@@ -279,7 +279,7 @@ func sabotage(kind: String) -> void:
 			wifi_t = 3.0 if Game.ally_effect("wifi") else 7.0
 			Audio.play("bleep", 0.0)
 		"fine":
-			var paid := Game.fine(20)
+			var paid := Game.fine(50)
 			banner("RANDOM FINE: %d BP, %s" % [paid, FINES.pick_random()])
 			Audio.play("stamp", 0.0)
 		"extinguisher":
