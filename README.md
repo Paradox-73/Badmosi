@@ -64,7 +64,7 @@ Pick a character, then walk the campus. It follows the campus Keep Fit board: th
 
 College life is the rule set:
 - **Attendance** is your only health. Every minigame mistake and every hit costs some. At 0% you get an **SDC warning** from the disciplinary committee and Attendance refills to 50%. The HUD shows warnings as three pips.
-- The **3rd SDC warning** expels you: the SDC emails you and your parents, and the run is over.
+- The **3rd SDC warning** gets your parents an email from the SDC, with a new charge each time (curfew break, library fine, unauthorised cartwheel...). You pay a fine in BP, lose the club attempt, and the warnings reset to 0. Your save is kept.
 - **Badmosi Points (BP)** are money. Spend them at the shops on campus, on your phone, or on skills (pause > SKILLS, or the study desk in V121). A club won straight pays about 830 BP at 70% accuracy, a club fight drops about 540 BP, and a chai is 75 BP. The **fire extinguisher** (3000 BP, Bhaskara canteen) hits the Admin twice as hard and sprays foam that shoves enemies further: about five or six clubs of saving.
 - Each new club card is a **SEM UP**: more fight damage, smaller Attendance losses.
 - Every 3 cards unlock a new fight special.
@@ -171,7 +171,7 @@ The CODEX on the main menu collects the lore (also in [data/lore.md](data/lore.m
 
 ### Achievements
 
-Nineteen achievements for skill, discovery, social play and silly moments (get expelled, have Mittal back out, pet every kind of cat). A box slides in when you earn one, and ACHIEVEMENTS on the main menu lists them all. They are kept across runs.
+Nineteen achievements for skill, discovery, social play and silly moments (get your parents emailed, have Mittal back out, pet every kind of cat). A box slides in when you earn one, and ACHIEVEMENTS on the main menu lists them all. They are kept across runs.
 
 ### The clubs
 

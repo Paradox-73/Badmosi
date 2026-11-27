@@ -198,10 +198,15 @@ func _process(_d: float) -> bool:
 	check(G.sdc == 2 and not detained[0] and not G.is_detained(), "the 2nd SDC warning still plays on")
 	G.attendance = 5.0
 	G.hurt(10.0)
-	check(G.sdc == 3 and detained[0] and G.is_detained() and warned == [1, 2], "the 3rd SDC warning expels")
+	check(G.sdc == 3 and detained[0] and G.is_detained() and warned == [1, 2], "the 3rd SDC warning mails the parents")
 	detained[0] = false
 	G.hurt(10.0)
-	check(G.sdc == 3 and not detained[0], "hits after expulsion add no 4th warning")
+	check(G.sdc == 3 and not detained[0], "hits before the reset add no 4th warning")
+	var mails: Array = load("res://scripts/club_room.gd").PARENT_MAILS
+	check(mails.size() >= 10, "at least 10 different charges for the parents' email")
+	for m in mails:
+		check(String(m[0]).length() <= 37 and m[1].size() == 2 and m[1].all(func(l): return String(l).length() <= 46) and int(m[2]) > 0,
+			"the email about %s fits the letter and has a fine" % m[0])
 	# Items, skills and the Badmosi meter.
 	G.new_run()
 	G.character = "betala"

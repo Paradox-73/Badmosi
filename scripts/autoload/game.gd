@@ -2,7 +2,7 @@ extends Node
 ## Run state (Attendance, SDC warnings, Badmosi Points, SEM, club cards), options,
 ## the input map, and screen changes.
 
-signal detained              # the 3rd SDC warning: expelled, the run is over
+signal detained              # the 3rd SDC warning: the SDC emails your parents
 signal sdc_warning(count: int)
 signal stats_changed
 
@@ -309,7 +309,7 @@ func hurt(pct: float) -> void:
 	tallies["att_lost"] = float(tallies.get("att_lost", 0.0)) + loss
 	stats_changed.emit()
 	if attendance <= 0.0 and sdc < SDC_MAX:
-		# 0% Attendance is an SDC warning and a refill to 50%; the 3rd one expels.
+		# 0% Attendance is an SDC warning and a refill to 50%; the 3rd one mails your parents.
 		sdc += 1
 		tally("sdc")
 		if sdc < SDC_MAX:

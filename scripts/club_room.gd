@@ -333,8 +333,31 @@ func _on_sdc(count: int) -> void:
 	Fx.word("SDC WARNING %d/%d! ATTENDANCE BACK TO 50%%" % [count, Game.SDC_MAX], Vector2(Px.W / 2.0, 60), Px.C.red)
 
 
-## The 3rd SDC warning. A practice club just starts over; a real run is over
-## and its save slot is cleared.
+## The 3rd SDC warning. The SDC emails your parents (a different charge each
+## time), fines you, and the warnings start again from 0. The run goes on.
+const PARENT_MAILS := [
+	["3RD SDC WARNING", ["YOUR WARD HAS BEEN HAVING FUN WITHOUT", "APPROVAL 3 TIMES (CIRCULAR 404)."], 300],
+	["CURFEW BREAK, 2:47 AM", ["YOUR WARD WAS SEEN AT BHASKARA AFTER", "CURFEW, EATING MAGGI WITH INTENT."], 250],
+	["LIBRARY FINE OVERDUE", ["A BOOK ISSUED IN SEM 1 IS NOW A", "FAMILY HEIRLOOM. KINDLY PAY THE FINE."], 200],
+	["UNAUTHORISED CARTWHEEL", ["YOUR WARD CARTWHEELED IN A NO-CARTWHEEL", "ZONE. ALL ZONES ARE NO-CARTWHEEL ZONES."], 250],
+	["ATTENDANCE 0%", ["YOUR WARD'S ATTENDANCE IS 0%. WE CHECKED.", "THE PROXY WAS ALSO ABSENT."], 300],
+	["HAIRCUT NOT APPROVED", ["A BALD STUDENT REFLECTED SUNLIGHT INTO", "THE ADMIN'S OFFICE. TWO CLERKS BLINDED."], 200],
+	["WIFI MISUSE", ["YOUR WARD USED 40 GB ON 'RESEARCH'.", "THE RESEARCH WAS A VALORANT MATCH."], 350],
+	["PLANT HARASSMENT", ["YOUR WARD TALKED TO THE BIG TREE FOR", "3 HOURS. THE TREE HAS FILED A REPORT."], 200],
+	["MESS FOOD REVIEW", ["YOUR WARD RATED THE MESS DAL 'WATER'.", "THIS IS DEFAMATION. ALSO ACCURATE."], 250],
+	["NOISE COMPLAINT", ["SINGING IN V121 REACHED 110 DB.", "THE WARDEN HEARS ONLY BEEPING NOW."], 300],
+	["SAFETY EQUIPMENT MISUSE", ["A FIRE EXTINGUISHER WAS EMPTIED ON A", "STAFF MEMBER. IT WAS THE ADMIN."], 400],
+	["LATE SUBMISSION", ["ASSIGNMENT SUBMITTED AT 11:59:59 PM WAS", "1 SECOND LATE IN OUR HEARTS."], 250],
+	["DRESS CODE VIOLATION", ["YOUR WARD WORE SLIPPERS TO A VIVA.", "THE SLIPPERS ANSWERED BETTER."], 200],
+	["UNAUTHORISED GATHERING", ["4 STUDENTS WERE FOUND LAUGHING IN A", "GROUP OF 4. THE LIMIT IS 3."], 300],
+]
+const PHONE_LINES := ["MUMMY (14 MISSED CALLS)", "PAPA: 'CALL ME. NOW.'", "FAMILY GROUP: 47 NEW MESSAGES",
+	"CHACHA HAS HEARD. EVERYONE HAS HEARD.", "NANI IS TYPING..."]
+var _mail: Array = []
+var _mail_fine := 0
+var _mail_phone := ""
+
+
 func _on_detained() -> void:
 	if phase == "detained":
 		return
@@ -347,40 +370,43 @@ func _on_detained() -> void:
 	Audio.play("detained", 0.0)
 	Game.tally("expelled")
 	_track_end("lost", "fight" if fight else "minigame")
+	var last := int(Game.flags.get("last_mail", -1))
+	var pick := randi() % PARENT_MAILS.size()
+	if pick == last:
+		pick = (pick + 1) % PARENT_MAILS.size()   # never the same charge twice in a row
+	Game.flags["last_mail"] = pick
+	_mail = PARENT_MAILS[pick]
+	_mail_fine = mini(Game.bp, int(_mail[2]))
+	_mail_phone = PHONE_LINES.pick_random()
+	Game.add_bp(-_mail_fine)
+	Game.sdc = 0
+	Game.attendance = 50.0 if not Game.practice else 100.0
+	Game.stats_changed.emit()
 	if not Game.practice:
-		Game.delete_slot(Game.slot)
+		Game.save_run()
 	var cp := CardPages.new()
 	cp.pages = [_detained_page]
-	cp.choices = ["RE-EXAM", "BACK TO CLUB SELECT"] if Game.practice else ["NEW RUN", "MAIN MENU"]
+	cp.choices = ["RE-EXAM", "BACK TO CLUB SELECT"] if Game.practice else ["TRY AGAIN", "BACK TO CAMPUS"]
 	Game.main.ui.add_child(cp)
 	var c: int = await cp.chosen
 	if Game.practice:
-		Game.sdc = 0
-		Game.attendance = 100.0
-		Game.stats_changed.emit()
 		Game.goto("club" if c == 0 else "club_select", {"id": id})
+	elif c == 0:
+		Game.goto("club", {"id": id})
 	else:
-		Game.new_run()
-		Game.goto("char_select" if c == 0 else "menu")
+		Game.goto("hub", {"from": id})
 
 
-## Game over: the SDC's expulsion letter to you and your parents. It types itself out.
+## The SDC's email to your parents. It types itself out.
 func _detained_page(ci: Node2D, t: float) -> void:
-	Px.text_c(ci, "EXPELLED", Px.W / 2.0, 8, Px.C.red, 16)
+	Px.text_c(ci, "PARENTS INFORMED", Px.W / 2.0, 8, Px.C.red, 16)
 	var r := Rect2(40, 28, Px.W - 80, 100)
 	ci.draw_rect(r, Px.C.white)
 	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 12)), Px.C.blue)
 	Px.text(ci, "NEW MAIL", r.position + Vector2(4, 2), Px.C.white, 8, false)
-	var lines := [
-		"FROM: sdc.office@campus",
-		"TO: %s; CC: PARENTS" % Game.char_name(),
-		"SUBJECT: 3RD SDC WARNING - EXPULSION",
-		"",
-		"DEAR STUDENT,",
-		"THE DISCIPLINARY COMMITTEE FOUND YOU HAVING",
-		"FUN WITHOUT APPROVAL 3 TIMES (CIRCULAR 404).",
-		"YOU ARE EXPELLED. RETURN YOUR ID CARD. TODAY.",
-	]
+	var lines := ["FROM: sdc.office@campus", "TO: PARENTS OF %s" % Game.char_name(), "SUBJECT: " + String(_mail[0]), ""]
+	lines.append_array(_mail[1])
+	lines.append("FINE: %d BP. SDC WARNINGS RESET TO 0." % _mail_fine)
 	var shown := int(t * 60.0)
 	var y := r.position.y + 15
 	for l in lines:
@@ -389,7 +415,7 @@ func _detained_page(ci: Node2D, t: float) -> void:
 		Px.text(ci, s, Vector2(r.position.x + 6, y), Px.C.ink, 8, false)
 		y += 10
 	if t > 2.5:
-		Px.text_c(ci, "MAIL SENT. YOUR PHONE IS RINGING: MUMMY (14 MISSED CALLS)", Px.W / 2.0, 134, Px.C.gold)
+		Px.text_c(ci, "YOUR PHONE IS RINGING: " + _mail_phone, Px.W / 2.0, 134, Px.C.gold)
 
 
 ## Pause menu assist.

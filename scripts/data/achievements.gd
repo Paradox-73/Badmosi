@@ -19,7 +19,7 @@ const DATA := {
 	"pure_badmosi": {"name": "PURE BADMOSI", "line": "GET THE BADMOSI METER TO 80", "kind": "social"},
 	"allies_5": {"name": "FRIENDS IN HIGH PLACES", "line": "HAVE 5 CLUBS ON YOUR SIDE", "kind": "social"},
 	"squad": {"name": "SQUAD ROTATION", "line": "START RUNS AS 5 DIFFERENT CHARACTERS", "kind": "social"},
-	"expelled": {"name": "EMAIL TO PARENTS", "line": "GET EXPELLED", "kind": "silly"},
+	"expelled": {"name": "EMAIL TO PARENTS", "line": "GET YOUR PARENTS EMAILED", "kind": "silly"},
 	"backout": {"name": "KUNAL KA BACKOUT", "line": "BACK OUT OF A HIT AS MITTAL", "kind": "silly"},
 	"backout_fail": {"name": "BACKED OUT OF THE BACKOUT", "line": "HAVE MITTAL'S BACKOUT FAIL", "kind": "silly"},
 	"scroll": {"name": "ONE MORE SCROLL", "line": "GET STUCK ON THE PHONE MID-FIGHT", "kind": "silly"},
