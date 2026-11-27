@@ -44,6 +44,7 @@ func _ready() -> void:
 	_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_frame.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_frame)
+	add_child(TouchControls.new())
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(Px.W, Px.H)
 	_vp.snap_2d_transforms_to_pixel = true

@@ -359,8 +359,8 @@ func panel(ci: CanvasItem, r: Rect2, fill: Color = C.night, edge: Color = C.mist
 ## Draws text with the pixel font onto a CanvasItem. pos is the top-left.
 ## On a pad, key names become pad buttons unless raw is set.
 func text(ci: CanvasItem, s: String, pos: Vector2, color: Color = C.white, size := 8, shadow := true, raw := false) -> void:
-	if Game.pad and not raw:
-		s = Game.pad_text(s)
+	if not raw:
+		s = Game.hint(s)
 	var base := pos + Vector2(0, 8 * (size / 8))
 	if shadow:
 		ci.draw_string(font, base + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, C.dark)
@@ -368,8 +368,8 @@ func text(ci: CanvasItem, s: String, pos: Vector2, color: Color = C.white, size 
 
 
 func text_c(ci: CanvasItem, s: String, cx: float, y: float, color: Color = C.white, size := 8, shadow := true, raw := false) -> void:
-	if Game.pad and not raw:
-		s = Game.pad_text(s)
+	if not raw:
+		s = Game.hint(s)
 	text(ci, s, Vector2(roundi(cx - text_w(s, size) / 2.0), y), color, size, shadow, true)
 
 

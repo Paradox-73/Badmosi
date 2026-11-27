@@ -74,6 +74,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	autoplay = "--autoplay" in OS.get_cmdline_user_args()
+	touch_forced = "--touch" in OS.get_cmdline_user_args()
+	touch = touch_forced or (OS.has_feature("web") and DisplayServer.is_touchscreen_available())
 	load_options()
 
 
@@ -134,8 +136,23 @@ func move_vec() -> Vector2:
 ## True after the last input came from a gamepad: on-screen prompts then
 ## name pad buttons (Xbox layout) instead of keys.
 var pad := false
+## True after the last input was a touch: prompts then name the on-screen
+## buttons of TouchControls, which press the same actions as J, K, L, I and F.
+var touch := false
+var touch_forced := false   # --touch: the on-screen controls stay up, for frame captures
 var _pad_cache := {}
+var _touch_cache := {}
 const PAD_NAMES := {"J": "X", "K": "B", "L": "Y", "I": "RB", "F": "LT+RT"}
+const TOUCH_NAMES := {"J": "A", "K": "B", "L": "C", "I": "D", "F": "FLIP"}
+# Menu prompts first: there J means confirm, which is A on a pad.
+const PAD_PAIRS := [["J/ENTER", "A"], ["K/ESC", "B"], ["J: PLAY AS", "A: PLAY AS"], ["J NEXT", "A NEXT"], ["J: NEXT", "A: NEXT"],
+		["J >", "A >"], ["J>", "A>"], ["PRESS J.", "PRESS A."], ["ARROWS/WASD", "STICK"], ["WASD OR ARROWS", "STICK"],
+		["ENTER OR J", "X"], ["BACKSPACE OR K", "B"], ["J OR CLICK", "X"], ["MOVE THE CURSOR AND PRESS J", "MOVE THE CURSOR AND PRESS X"],
+		["K: DODGE", "A/B: DASH"], ["ARROWS:", "STICK:"], ["ESC:", "START:"], ["ESC ", "START "], ["HOLD F", "HOLD LT+RT"], ["PRESS I ", "PRESS RB "], ["PRESS L ", "PRESS Y "]]
+# On touch every button presses what its key does, so J is A everywhere.
+const TOUCH_PAIRS := [["PRESS ANY KEY", "TAP"], ["J/ENTER", "A"], ["K/ESC", "B"], ["ESC OR P", "II"], ["ARROWS/WASD", "STICK"],
+		["WASD OR ARROWS", "STICK"], ["WASD / ARROWS", "STICK"], ["ENTER OR J", "A"], ["BACKSPACE OR K", "B"], ["J OR CLICK", "A OR TAP"],
+		["K: DODGE", "B: DASH"], ["ARROWS:", "STICK:"], ["ESC:", "II:"], ["ESC ", "II "], ["HOLD F", "HOLD FLIP"]]
 
 
 ## Flip the table: F on a keyboard, or both triggers held on a pad.
@@ -151,25 +168,39 @@ func fit_held() -> bool:
 func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5):
 		pad = true
+		touch = touch_forced
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	elif e is InputEventKey or e is InputEventMouseButton:
 		pad = false
 		if e is InputEventKey:
+			touch = touch_forced
 			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if e is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## A prompt written with keyboard keys, in the glyphs of the device in use.
+func hint(s: String) -> String:
+	if pad:
+		return pad_text(s)
+	return touch_text(s) if touch else s
+
+
 ## Rewrites keyboard prompts in s for a gamepad: "J:" becomes "X:", ESC becomes START.
 func pad_text(s: String) -> String:
-	if _pad_cache.has(s):
-		return _pad_cache[s]
+	return _glyphs(s, PAD_PAIRS, PAD_NAMES, _pad_cache)
+
+
+## Rewrites keyboard prompts in s for the on-screen buttons: "J:" becomes "A:", ESC becomes II.
+func touch_text(s: String) -> String:
+	return _glyphs(s, TOUCH_PAIRS, TOUCH_NAMES, _touch_cache)
+
+
+func _glyphs(s: String, pairs: Array, names: Dictionary, cache: Dictionary) -> String:
+	if cache.has(s):
+		return cache[s]
 	var out := s
-	# Menu prompts first: there J means confirm, which is A on a pad.
-	for pair in [["J/ENTER", "A"], ["K/ESC", "B"], ["J: PLAY AS", "A: PLAY AS"], ["J NEXT", "A NEXT"], ["J: NEXT", "A: NEXT"],
-			["J >", "A >"], ["J>", "A>"], ["PRESS J.", "PRESS A."], ["ARROWS/WASD", "STICK"], ["WASD OR ARROWS", "STICK"],
-			["ENTER OR J", "X"], ["BACKSPACE OR K", "B"], ["J OR CLICK", "X"], ["MOVE THE CURSOR AND PRESS J", "MOVE THE CURSOR AND PRESS X"],
-			["K: DODGE", "A/B: DASH"], ["ARROWS:", "STICK:"], ["ESC:", "START:"], ["ESC ", "START "], ["HOLD F", "HOLD LT+RT"], ["PRESS I ", "PRESS RB "], ["PRESS L ", "PRESS Y "]]:
+	for pair in pairs:
 		out = out.replace(pair[0], pair[1])
 	var re := RegEx.create_from_string("(^|[ (])([JKLI])(?=:|[.]|$| >| [(])")  # F only via "HOLD F": it also starts the censored word
 	var m := re.search(out)
@@ -178,13 +209,13 @@ func pad_text(s: String) -> String:
 		if key == "I" and m.get_end(2) < out.length() and out[m.get_end(2)] != ":":
 			m = re.search(out, m.get_end(2))
 			continue
-		out = out.substr(0, m.get_start(2)) + PAD_NAMES[key] + out.substr(m.get_end(2))
-		m = re.search(out, m.get_start(2) + PAD_NAMES[key].length())
+		out = out.substr(0, m.get_start(2)) + names[key] + out.substr(m.get_end(2))
+		m = re.search(out, m.get_start(2) + names[key].length())
 	for k in ["J", "K", "L"]:
-		out = out.replace("PRESS " + k + " ", "PRESS " + PAD_NAMES[k] + " ").replace("PRESS " + k + ".", "PRESS " + PAD_NAMES[k] + ".")
+		out = out.replace("PRESS " + k + " ", "PRESS " + names[k] + " ").replace("PRESS " + k + ".", "PRESS " + names[k] + ".")
 		if out.ends_with("PRESS " + k):
-			out = out.trim_suffix(k) + PAD_NAMES[k]
-	_pad_cache[s] = out
+			out = out.trim_suffix(k) + names[k]
+	cache[s] = out
 	return out
 
 
