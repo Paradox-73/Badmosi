@@ -182,6 +182,7 @@ func _ready() -> void:
 	Audio.play_music("hub")
 	if Game.attendance <= 0.0:
 		Game.attendance = 50.0
+	_spawn_gang()
 	_check_unlocks()
 
 
@@ -278,6 +279,8 @@ func _process(delta: float) -> void:
 			return
 	if rider:
 		_ride(delta)
+	if _gang_tick(delta):
+		return
 	for cat in cats:
 		if cat.pet_cd <= 0.0 and cat.position.distance_to(player.position) < 10.0:
 			_pet(cat)
@@ -297,7 +300,9 @@ func _process(delta: float) -> void:
 	var probe := player.position + mv.normalized() * 8.0 + Vector2(0, -3)
 	var c := room.cell_of(probe)
 	var ch := room.at(c)
-	if ch in BUILDINGS:
+	if gang.has(c):
+		_talk(gang[c].id)
+	elif ch in BUILDINGS:
 		_open_board(ch)
 	elif ch in SHOPS:
 		_open_shop(ch)
@@ -525,7 +530,7 @@ func _open_shop(k: String) -> void:
 	var items := []
 	for id in Items.in_shop(shop.shop):
 		var item := Items.get_item(id)
-		items.append({"text": "%-14s %4d BP  %s" % [item.name, item.price, item.desc], "on": func(): _buy(id, bg)})
+		items.append({"text": "%-14s %4d BP  %s" % [item.name, Game.price_of(id), item.desc], "on": func(): _buy(id, bg)})
 	items.append({"text": "LEAVE", "on": _close_overlay})
 	var m := MenuList.new(items, 330)
 	m.title = shop.title
@@ -598,6 +603,134 @@ func _step_toward(a: Vector2i, b: Vector2i) -> Vector2i:
 	while prev[step] != a:
 		step = prev[step]
 	return step
+
+
+# ---------------------------------------------------------------- the gang, quests and the meter on campus
+
+## Where each gang member hangs out, near their clubs: Zense and Placecomm by
+## Ramanujan, Filmdiv and Parvaaz by the auditorium, 8-Bit and the SAC in the MPH,
+## poker players at Bhaskara, Valorant players in the hostel corner.
+const GANG_SPOTS := {
+	"gupta": Vector2i(51, 13), "gathik": Vector2i(54, 13), "gary": Vector2i(42, 13),
+	"tyagi": Vector2i(44, 25), "nirbhay": Vector2i(52, 25),
+	"aarpeet": Vector2i(4, 13), "bhavya": Vector2i(7, 13), "pratham": Vector2i(3, 19),
+	"modi": Vector2i(21, 33), "kanav": Vector2i(25, 33), "betala": Vector2i(29, 33),
+	"nikunj": Vector2i(21, 36), "jayant": Vector2i(22, 37), "batra": Vector2i(25, 37),
+	"mittal": Vector2i(33, 34), "dhulli": Vector2i(34, 37), "sodhi": Vector2i(38, 37),
+	"ivan": Vector2i(39, 19), "antala": Vector2i(39, 3),
+	"suryans": Vector2i(22, 6), "kaushal": Vector2i(27, 4), "sachan": Vector2i(30, 19),
+}
+## Small surprises at HIGH FUN, one every 40 to 70 s on campus.
+const SILLY := [
+	"A PIGEON DROPS 40 BP ON YOU. NOBODY ASKS.",
+	"SOMEONE YELLS CHAI BREAK! +2 HYPE",
+	"A FRISBEE BONKS A GUARD. HE SITS DOWN.",
+	"THE FOUNTAIN PLAYS A REMIX. +1 HYPE",
+]
+
+var gang := {}           # tile -> GangNpc
+var fun_t := randf_range(40.0, 70.0)
+
+
+func _spawn_gang() -> void:
+	for id in GANG_SPOTS:
+		if id == Game.character or not Roster.DATA.has(id):
+			continue
+		var n := GangNpc.new()
+		n.id = id
+		n.look = Roster.get_char(id).look
+		n.cell = GANG_SPOTS[id]
+		n.position = _stand(n.cell)
+		n.mark_col = Px.C.gold
+		add_child(n)
+		gang[n.cell] = n
+		room.people[n.cell] = true
+	for a in OS.get_cmdline_user_args():
+		# Frame-capture shortcuts. Setting from skips the first-visit intro box.
+		if a.begins_with("--talk="):
+			from = "capture"
+			_talk.call_deferred(a.substr(7))
+		elif a == "--journal":
+			from = "capture"
+			_journal.call_deferred()
+
+
+## A talk with a gang member (see Talk), then the quest check.
+func _talk(id: String) -> void:
+	busy = true
+	player.input_enabled = false
+	var d := DialogueBox.talk(id)
+	Game.main.ui.add_child(d)
+	await d.finished
+	Quests.update()
+	_free()
+
+
+func _journal() -> void:
+	busy = true
+	player.input_enabled = false
+	var j := Journal.new()
+	Game.main.ui.add_child(j)
+	Audio.play("select", 0.0)
+	await j.closed
+	_free()
+
+
+## Runs every campus frame: the quest log key, quest timers and steps, poster
+## spots, gang "!" marks, and silly events at HIGH FUN. True when it opened something.
+func _gang_tick(delta: float) -> bool:
+	if Input.is_action_just_pressed("quests"):
+		_journal()
+		return true
+	Quests.update()
+	var pc := room.cell_of(player.position)
+	for id in Quests.DATA:
+		if Quests.state(id) != "active":
+			continue
+		for s in Quests.DATA[id].steps:
+			if s.has("at") and not Game.flags.get(s.flag, false):
+				var d: Vector2i = Vector2i(s.at[0], s.at[1]) - pc
+				if absi(d.x) <= 1 and absi(d.y) <= 1:
+					Game.flags[s.flag] = true
+					Audio.play("chime", 0.0)
+					Fx.word("POSTER UP!", player.center() + Vector2(0, -18), Px.C.gold)
+	for c in gang:
+		gang[c].mark = "!" if Quests.has_news(gang[c].id) else ""
+	if Meter.level("fun") == 1:
+		fun_t -= delta
+		if fun_t <= 0.0:
+			fun_t = randf_range(40.0, 70.0)
+			_silly(randi() % SILLY.size())
+	return false
+
+
+func _silly(i: int) -> void:
+	match i:
+		0: Game.add_bp(40)
+		1: Game.add_hype(2)
+		2:
+			for gd in guards:
+				if gd.position.distance_to(player.position) < 200.0:
+					gd.stop_t = 6.0
+					break
+		3: Game.add_hype(1)
+	Audio.play("select", 0.0)
+	Game.screen_word(SILLY[i], 60, Px.C.pink)
+
+
+## Blinking poster spots for active quests that still need them.
+func _draw_quest_spots() -> void:
+	if int(t * 3.0) % 2 == 1:
+		return
+	for id in Quests.DATA:
+		if Quests.state(id) != "active":
+			continue
+		for s in Quests.DATA[id].steps:
+			if s.has("at") and not Game.flags.get(s.flag, false):
+				var p := Vector2(s.at[0] * 16, Px.TOP + s.at[1] * 16)
+				draw_rect(Rect2(p + Vector2(3, 2), Vector2(10, 12)), Px.C.gold)
+				draw_rect(Rect2(p + Vector2(5, 4), Vector2(6, 3)), Px.C.red)
+				draw_rect(Rect2(p + Vector2(5, 9), Vector2(6, 1)), Px.C.ink)
 
 
 # ---------------------------------------------------------------- drawing
@@ -870,12 +1003,15 @@ func _draw() -> void:
 		var ids: Array = BUILDINGS[k].clubs
 		var done := ids.filter(func(i): return Game.cards.has(i)).size()
 		Px.text_c(self, "%d/%d" % [done, ids.size()], c.x * 16 + 8, Px.TOP + c.y * 16 - 9, Px.C.lime if done == ids.size() else Px.C.white)
+	_draw_quest_spots()
 
 
 class HubRoom extends Room:
+	var people := {}   # tiles where a gang member stands
+
 	func is_solid(c: Vector2i) -> bool:
 		var ch := at(c)
-		return not (ch in [".", "p", "g", "j", "k", "v", "q"])
+		return people.has(c) or not (ch in [".", "p", "g", "j", "k", "v", "q"])
 
 
 ## A person on the map who walks tile to tile: the Truffles rider and the guards.
@@ -885,6 +1021,7 @@ class Walker extends Node2D:
 	var moving := false
 	var anim := 0.0
 	var mark := ""
+	var mark_col: Color = Px.C.red
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
@@ -894,7 +1031,17 @@ class Walker extends Node2D:
 		draw_rect(Rect2(-5, -1, 10, 2), Color(Px.C.dark, 0.5))
 		draw_texture(tex, Vector2(-8, -tex.get_height()))
 		if mark != "":
-			Px.text_c(self, mark, 0, -tex.get_height() - 9, Px.C.red)
+			Px.text_c(self, mark, 0, -tex.get_height() - 9, mark_col)
+
+
+## A gang member standing near their clubs. Walk into them to talk. Bobs while idle.
+class GangNpc extends Walker:
+	var id := ""
+
+	func _process(delta: float) -> void:
+		anim += delta * 0.25
+		moving = int(anim * 8.0) % 6 == 0
+		queue_redraw()
 
 
 ## Campus security. Walks the paths like a Pac-Man ghost: a random turn at each
@@ -926,7 +1073,7 @@ class Guard extends Walker:
 		chase_t = maxf(0.0, chase_t - delta)
 		mark = "!" if chase_t > 0.0 else ""
 		var to := room.cell_center(cell + dir) + Vector2(0, 4)
-		position = position.move_toward(to, Player.SPEED * (0.85 if chase_t > 0.0 else 0.5) * delta)
+		position = position.move_toward(to, Player.SPEED * (Meter.guard_chase() if chase_t > 0.0 else 0.5) * delta)
 		if position == to:
 			cell += dir
 			dir = _turn()
@@ -949,13 +1096,13 @@ class Guard extends Walker:
 				out.append(c)
 		return out
 
-	## True if the player stands on the path in a straight line, 5 tiles or closer,
-	## or anywhere in the torch cone on 8-BIT.
+	## True if the player stands on the path in a straight line, 5 tiles or closer
+	## (3 at HIGH GOOD, 7 at LOW GOOD; see Meter), or anywhere in the torch cone on 8-BIT.
 	func _sees(pc: Vector2i) -> bool:
 		if Game.difficulty == 2 and pc in cone():
 			return true
 		var d := pc - cell
-		if (d.x != 0 and d.y != 0) or absi(d.x + d.y) > 5:
+		if (d.x != 0 and d.y != 0) or absi(d.x + d.y) > Meter.guard_sight():
 			return false
 		var s := Vector2i(signi(d.x), signi(d.y))
 		for i in absi(d.x + d.y) + 1:

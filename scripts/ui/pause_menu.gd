@@ -61,6 +61,8 @@ func _build() -> void:
 				items.append({"text": "RESTART THIS CLUB", "on": func(): _confirm("RESTART THIS CLUB?", func(): close(); Game.goto("club", {"id": scr.id}))})
 			items.append({"text": "ASSISTS", "on": func(): page = "assists"; _build()})
 			items.append({"text": "OPTIONS", "on": func(): page = "options"; _build()})
+			if Game.main.screen_name in ["hub", "club"]:
+				items.append({"text": "QUESTS AND METER", "on": _open_journal})
 			if Game.main.screen_name in ["club", "ending"]:
 				items.append({"text": "BACK TO HUB", "on": func(): _confirm("LEAVE FOR THE HUB?", func(): close(); Game.goto("hub"))})
 			items.append({"text": "QUIT TO TITLE", "on": func(): _confirm("QUIT TO THE TITLE?", func(): close(); Game.goto("title"))})
@@ -77,7 +79,7 @@ func _build() -> void:
 			else:
 				rows.append_array(["ARROWS/WASD: MOVE", "J: ATTACK, 3X FOR A COMBO", "K: DASH", "L: SPECIAL   I: SWITCH IT"])
 				if Game.main.screen_name == "hub":
-					rows.append_array(["L: PHONE, ORDER FOOD", "WALK INTO A DOOR TO ENTER"])
+					rows.append_array(["L: PHONE, ORDER FOOD", "Q: QUESTS AND METER", "WALK INTO A DOOR OR A FRIEND"])
 			var items4: Array = rows.map(func(r): return {"text": r, "disabled": true})
 			items4.append({"text": "BACK", "on": _on_back})
 			menu.items = items4
@@ -103,6 +105,18 @@ func _build() -> void:
 			items3.append({"text": "BACK", "on": _on_back})
 			menu.items = items3
 	root.queue_redraw()
+
+
+## The quest log and meter page (see Journal), over the pause screen.
+func _open_journal() -> void:
+	menu.active = false
+	menu.visible = false
+	var j := Journal.new()
+	root.add_child(j)
+	await j.closed
+	menu.visible = true
+	menu.active = true
+	_build()
 
 
 ## Leaving or restarting loses the attempt, and the menu wraps from RESUME to
