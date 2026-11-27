@@ -6,11 +6,11 @@ extends Actor
 enum S { SPAWN, IDLE, CHASE, WINDUP, ATTACK, STAGGER, DEAD }
 
 const ARCH := {
-	"member": {"hp": 16, "speed": 42, "dmg": 6, "windup": 0.4, "value": 10},
-	"thrower": {"hp": 12, "speed": 38, "dmg": 5, "windup": 0.5, "value": 12},
-	"senior": {"hp": 34, "speed": 26, "dmg": 10, "windup": 0.7, "value": 25},
-	"junior": {"hp": 5, "speed": 66, "dmg": 3, "windup": 0.3, "value": 4},
-	"coordinator": {"hp": 20, "speed": 30, "dmg": 5, "windup": 0.5, "value": 15},
+	"member": {"hp": 16, "speed": 42, "dmg": 6, "windup": 0.4, "value": 35},
+	"thrower": {"hp": 12, "speed": 38, "dmg": 5, "windup": 0.5, "value": 42},
+	"senior": {"hp": 34, "speed": 26, "dmg": 10, "windup": 0.7, "value": 88},
+	"junior": {"hp": 5, "speed": 66, "dmg": 3, "windup": 0.3, "value": 14},
+	"coordinator": {"hp": 20, "speed": 30, "dmg": 5, "windup": 0.5, "value": 52},
 }
 
 var arch := "member"
@@ -24,7 +24,7 @@ var armor := 0
 var shielded := false
 var attack_dir := Vector2.RIGHT
 var hit_done := false
-var value := 10
+var value := 35
 var _spawn_img: Image
 var _spawn_off := []
 var stats := {}
@@ -221,12 +221,12 @@ func take_hit(dmg: float, dir: Vector2, finisher: bool) -> bool:
 		return true
 	hp -= dmg
 	if finisher:
-		knock = dir * 260.0
+		knock = dir * 260.0 * (1.0 + Game.stat("knockback"))
 		Fx.shake(2, 0.12)
 		var d: Dictionary = Clubs.get_club(club)
 		Fx.word(d.words.pick_random(), center() + Vector2(0, -18), Px.C.gold)
 	else:
-		knock = dir * 90.0
+		knock = dir * 90.0 * (1.0 + Game.stat("knockback"))
 	if hp <= 0.0:
 		die()
 	elif arch != "senior" or finisher:

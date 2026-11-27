@@ -63,7 +63,7 @@ func _run() -> void:
 		{"who": "8-BIT", "text": "TODAY'S HEADLINE: EVERYTHING IS FINE, SAYS THE ADMIN.", "look": Clubs.get_club("eightbit").look},
 		{"who": me, "text": "THEY'RE BRAINWASHED. ALL OF THEM.", "look": Game.pix_look()},
 		{"who": "SAC ENFORCER", "text": "CIRCULAR NO. 404: EVERY CLUB NOW ANSWERS TO THE ADMIN. YOU ARE OUT AFTER CURFEW.", "look": Clubs.get_club("sac").look},
-		{"who": "SAC ENFORCER", "text": "THAT'S A FINE. HAND OVER YOUR PIXELS.", "look": Clubs.get_club("sac").look},
+		{"who": "SAC ENFORCER", "text": "THAT'S A FINE. HAND OVER YOUR BADMOSI POINTS.", "look": Clubs.get_club("sac").look},
 	])
 	for i in 4:
 		npcs[i].queue_free()

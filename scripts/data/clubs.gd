@@ -667,7 +667,7 @@ static func hp_mult() -> float:
 
 ## What each freed club does for you for the rest of the run. "perks" use the
 ## Roster perk keys and add to the character's own; the rest are handled where
-## they apply, by "effect": finisher_hype in Player, heal_on_free and proxy in
+## they apply, by "effect": finisher_hype in Player, heal_on_free and sdc_clear in
 ## Game.beat_club, fine_half in Game.fine, dark and wifi in the sabotage events.
 const ALLIES := {
 	"impulse": {"desc": "-20% DODGE COOLDOWN", "perks": {"dodge": 0.2}},
@@ -677,12 +677,12 @@ const ALLIES := {
 	"eightbit": {"desc": "+10% MOVE SPEED", "perks": {"speed": 0.1}},
 	"eclipse": {"desc": "SEES IN THE DARK: LIGHT OUTAGES ARE SHORTER", "effect": "dark"},
 	"food": {"desc": "+15% ATTENDANCE AFTER EVERY CLUB YOU FREE", "effect": "heal_on_free"},
-	"chhaya": {"desc": "+20% PIXELS EARNED", "perks": {"px": 0.2}},
+	"chhaya": {"desc": "+20% BADMOSI POINTS EARNED", "perks": {"bp": 0.2}},
 	"film": {"desc": "+10% TIMING WINDOWS", "perks": {"window": 0.1}},
 	"zense": {"desc": "FIXES THE WIFI: OUTAGES ARE SHORTER", "effect": "wifi"},
 	"vinci": {"desc": "-10% ATTENDANCE LOSS", "perks": {"guard": 0.1}},
 	"debsoc": {"desc": "ARGUES EVERY FINE DOWN BY HALF", "effect": "fine_half"},
-	"parvaaz": {"desc": "+1 PROXY, RIGHT NOW", "effect": "proxy"},
+	"parvaaz": {"desc": "CLEARS ONE SDC WARNING WHEN FREED", "effect": "sdc_clear"},
 	"sigchi": {"desc": "+10% TIMING WINDOWS", "perks": {"window": 0.1}},
 	"turiya": {"desc": "+1 HYPE ON EVERY COMBO FINISHER", "effect": "finisher_hype"},
 	"mosfit": {"desc": "+10% FIGHT DAMAGE", "perks": {"dmg": 0.1}},
@@ -695,8 +695,8 @@ const ALLIES := {
 	"squareone": {"desc": "+10% TIMING WINDOWS", "perks": {"window": 0.1}},
 	"gdsc": {"desc": "+10% FIGHT DAMAGE", "perks": {"dmg": 0.1}},
 	"algo": {"desc": "+15% MINIGAME TIME", "perks": {"time": 0.15}},
-	"ecell": {"desc": "+20% PIXELS EARNED", "perks": {"px": 0.2}},
-	"synergy": {"desc": "+1 PROXY, RIGHT NOW", "effect": "proxy"},
+	"ecell": {"desc": "+20% BADMOSI POINTS EARNED", "perks": {"bp": 0.2}},
+	"synergy": {"desc": "CLEARS ONE SDC WARNING WHEN FREED", "effect": "sdc_clear"},
 	"chess": {"desc": "-20% DODGE COOLDOWN", "perks": {"dodge": 0.2}},
 	"sports": {"desc": "+10% MOVE SPEED", "perks": {"speed": 0.1}},
 	"basketball": {"desc": "+10% TIMING WINDOWS", "perks": {"window": 0.1}},

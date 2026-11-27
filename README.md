@@ -37,7 +37,7 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 
 | Folder | What it holds |
 |---|---|
-| `scripts/autoload/` | `Px` (palette, sprites drawn from text, pixel font helpers), `Game` (run state, options, input map, saving), `Audio` (chiptune synth and beat clock), `Fx` (hitstop, shake, comic words, pixel bursts, telegraphs) |
+| `scripts/autoload/` | `Px` (palette, sprites drawn from text, pixel font helpers), `Game` (run state, options, input map, saving), `Audio` (chiptune synth and beat clock), `Fx` (hitstop, shake, comic words, pixel bursts, telegraphs), `Analytics` (anonymous play stats, off until a Supabase project is set) |
 | `scripts/fight/` | The player, the five enemy archetypes, club heads with eight shared attack pieces, the Admin's phases, the fight manager and attack tokens |
 | `scripts/minigames/` | The base minigame (key card, penalties, timer, cursor) and one script per club game |
 | `scripts/club_room.gd` | One scene for every club: challenge, minigame, F-it switch, fight, results, membership card, 8-Bit headline |
@@ -46,6 +46,8 @@ Every club challenge is a minigame. At any moment you can hold **F** to say `F**
 | `scripts/story/` | Flashback, opening and the Corner House ending |
 | `scripts/data/clubs.gd` | Every club's data: names, looks, palette, attacks, lines, headlines, ally perks |
 | `scripts/data/roster.gd` | The 21 playable characters: looks, perks, quirks, theme songs |
+| `scripts/data/items.gd` | Everything for sale: food, weapons, hats and outfits, with prices, shops and effects |
+| `scripts/data/skills.gd` | Skills bought with Badmosi Points: three ranks each, every rank a stat bonus |
 | `levels/*.txt` | Club rooms, one character per tile (24 x 12) |
 | `data/` | Quiz questions and DebSoc speech lines |
 | `shaders/` | Mosaic transition, sprite flash and Downscale, club palette, CRT filter |
@@ -58,9 +60,9 @@ Play in the browser: https://paradox-73.github.io/Badmosi/ (rebuilt on every pus
 Pick a character, then walk the campus. It follows the campus Keep Fit board: the main gate beside the football and cricket ground, the fountain lawn, Aryabhatta, the Visvesvaraya and Lilavati hostels with the big tree on the lawn between them, the basketball and volleyball/tennis courts, Ramanujan with the Thinker's statue facing the ground, and the MPH and Bhaskara block around one courtyard. The orange jogging track is the board's 1 km loop. At its corner below Visvesvaraya is the barber who gave Betala his bald cut: the BETALA CUT is +25% speed and +3 hype for two clubs (Betala keeps it all run). Walk into a door to see the clubs inside; each board lists the MAIN clubs (needed for the SAC) before the SIDE clubs (optional, each frees an ally). Beat a club's game to free it and get its card. Free all thirteen to open the SAC room in the MPH; beat the SAC to open the Admin's office at Aryabhatta reception.
 
 College life is the rule set:
-- **Attendance** is your health. Every minigame mistake and every hit costs some. At 0% you are **DETAINED**, and the Admin emails your parents.
-- A **Proxy** is an extra life: a friend marks you present.
-- **Pixels (px)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone.
+- **Attendance** is your only health. Every minigame mistake and every hit costs some. At 0% you get an **SDC warning** from the disciplinary committee and Attendance refills to 50%. The HUD shows warnings as three pips.
+- The **3rd SDC warning** expels you: the SDC emails you and your parents, and the run is over.
+- **Badmosi Points (BP)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone. A club won straight pays about 830 BP at 70% accuracy, a club fight drops about 540 BP, and a chai is 75 BP. The **fire extinguisher** (3000 BP, Bhaskara canteen) hits the Admin twice as hard and sprays foam that shoves enemies further: about five or six clubs of saving.
 - Each new club card is a **SEM UP**: more fight damage, smaller Attendance losses.
 - Every 3 cards unlock a new fight special.
 
@@ -68,7 +70,7 @@ On campus:
 - **Security guards** patrol the paths like Pac-Man ghosts. Get spotted on a path and they chase you. Caught means a loitering fine and a walk back to the gate.
 - **Coffee Cove** (Aryabhatta and Ramanujan): cold coffee for speed, cappuccino for smaller Attendance losses, brownies to heal. Food buffs last until the end of your next club.
 - **Your phone** (L, or Y on a pad): order Truffles or Juicy. A rider leaves the main gate 20 seconds later and walks to wherever you are. A Truffles burger is a full heal and more fight damage. Juicy is cheap and heals a little; sometimes it ends in *pet kharab*: slower, with washroom breaks.
-- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +25 px and hype. The HUD shows how far you have walked.
+- **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +90 BP and hype. The HUD shows how far you have walked.
 - **Campus cats** wander the lawns. Walk into one to pet it. Some are rare; the report card counts how many kinds you found.
 - **Visvesvaraya V121** was Badmosi's room. Nap on the bed for full Attendance (once per club beaten), or look at the photo on the wall to replay the flashback.
 - On **8-BIT** difficulty the guards carry torches: they see a cone ahead of them, off the paths too, and the cone is drawn on the ground.
@@ -96,6 +98,7 @@ Optional. Each one you free becomes an ally with a small perk.
 - On campus, I (or RB) opens a campus map with you, the guards and every door.
 - The window opens at the largest sharp scale that fits your screen, so 1366 x 768 laptops get the whole game.
 - The mouse pointer hides while you play with keys or a pad.
+- Options has ANONYMOUS PLAY STATS (on by default). When on, the game sends anonymous events (club results, purchases, SDC warnings) with a random install id, and nothing else. Turn it off and nothing is sent.
 
 In fights, the Admin sabotages you every 15 seconds or so: a ceiling collapse, a falling lift, a power cut, the wifi going down (no specials), a random fine, or a fire extinguisher full of foam.
 
@@ -126,23 +129,23 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 |---|---|---|---|
 | Aarpeet | +15% move speed, -30% dodge cooldown | +15% attendance loss | - |
 | Ivan | +20% fight damage, -10% attendance loss | -10% move speed | - |
-| Dhulli | +30% pixels earned, +20% minigame time | -10% fight damage | - |
-| Gupta | -20% attendance loss, +15% pixels earned | -15% timing windows | - |
+| Dhulli | +30% Badmosi Points earned, +20% minigame time | -10% fight damage | - |
+| Gupta | -20% attendance loss, +15% Badmosi Points earned | -15% timing windows | - |
 | Betala | +25% timing windows, +3 hype at fight start | -10% move speed | - |
 | Kaushal | +15% fight damage, +10% move speed | -20% minigame time | - |
-| Modi | +25% pixels earned, -10% attendance loss | +30% dodge cooldown | - |
+| Modi | +25% Badmosi Points earned, -10% attendance loss | +30% dodge cooldown | - |
 | Sachan | -25% attendance loss, +10% fight damage | -5% move speed | Dhairya meter: every hit drains the patience. At zero: 6 s of rage, double damage. |
 | Nikunj | +25% minigame time, +15% timing windows | -15% fight damage | - |
 | Kanav | +10% fight damage, +10% move speed, +2 hype at fight start | +10% attendance loss | - |
-| Jayant | +20% move speed, +2 hype at fight start | -20% pixels earned | - |
+| Jayant | +20% move speed, +2 hype at fight start | -20% Badmosi Points earned | - |
 | Tyagi | -30% attendance loss, +1 hype at fight start | -15% move speed | - |
 | Nirbhay | +10% fight damage, +1 hype at fight start | -15% minigame time | Black hole special: pulls every enemy in, then collapses. |
 | Gary | -40% dodge cooldown, +10% move speed | +20% attendance loss | - |
-| Mittal | +20% pixels earned, +15% timing windows | -10% fight damage | - |
+| Mittal | +20% Badmosi Points earned, +15% timing windows | -10% fight damage | - |
 | Antala | +25% fight damage | +30% dodge cooldown, -10% timing windows | - |
 | Pratham | +20% minigame time, -15% attendance loss | -10% move speed | - |
-| Suryans | +20% timing windows, +10% fight damage | -20% pixels earned | - |
-| Bhavya | +15% move speed, +20% pixels earned, +1 hype at fight start | - | Phone buzz: the phone buzzes now and then. Press K in time to ignore it. |
+| Suryans | +20% timing windows, +10% fight damage | -20% Badmosi Points earned | - |
+| Bhavya | +15% move speed, +20% Badmosi Points earned, +1 hype at fight start | - | Phone buzz: the phone buzzes now and then. Press K in time to ignore it. |
 | Sodhi | +10% move speed, -20% dodge cooldown | +10% attendance loss | Cartwheel special: cartwheels through a whole line of enemies. |
 | Gathik | +3 hype at fight start, +10% fight damage | -15% minigame time | - |
 
@@ -161,12 +164,12 @@ Each minigame shows its own keys on a key card before it starts. Menus, minigame
 | 8-Bit, the student magazine | Proofread the cover | Find single wrong pixels | +10% move speed |
 | ECLIPSE, the astronomy club | Telescope hunt in a dark sky | Single-pixel stars | shorter power cuts |
 | Food Committee | 2 AM rush: build canteen trays | Pixel patience bars | +15% Attendance after every club you free |
-| Chhayachitra, the photography club | Golden hour: shoot when the focus is sharp | Focus is a pulsing mosaic | +20% pixels earned |
+| Chhayachitra, the photography club | Golden hour: shoot when the focus is sharp | Focus is a pulsing mosaic | +20% Badmosi Points earned |
 | Film Division | Boom operator | Pixel frame edge | +10% timing windows |
 | Zense, the developers' club | Bug squash, but green crawlers are features | Pixel-font code | shorter wifi outages |
 | Vinci, the art club | Paint a pixel painting from memory | The whole game is pixel art | -10% Attendance loss |
 | DebSoc, the debating society | Point of order: object only to fallacies | Pixel audience meter | halves every fine |
-| Parvaaz, the theatre club | Stage fright: dodge the spotlights | Dithered pixel spotlights | +1 Proxy |
+| Parvaaz, the theatre club | Stage fright: dodge the spotlights | Dithered pixel spotlights | clears one SDC warning when freed |
 | The SAC | House rules that change every 10 seconds | Pixel rule banners | - |
 | The Admin | Form 404: a quick round of each club's game, then a stamp | The Admin upscales itself into giant pixels | - |
 

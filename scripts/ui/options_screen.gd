@@ -8,7 +8,8 @@ func _ready() -> void:
 	var items: Array = OptionsItems.build(true)
 	items.append({"text": "BACK", "on": _back})
 	menu = MenuList.new(items, 240)
-	menu.position = Vector2(Px.W / 2.0, 34)
+	menu.row_h = 11
+	menu.position = Vector2(Px.W / 2.0, 30)
 	menu.back.connect(_back)
 	add_child(menu)
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Rule tests: Attendance penalties, Proxies, SEM UP, specials, the 404
+## Rule tests: Attendance penalties, SDC warnings, SEM UP, specials, the 404
 ## expression check, the room parser and the piano's note columns.
 ## godot --headless --path . --script res://tools/run_tests.gd
 
@@ -48,10 +48,10 @@ func _process(_d: float) -> bool:
 	G.hurt(10.0)
 	check(is_equal_approx(G.attendance, 93.0), "Tyagi's guard perk cuts a 10% loss to 7%")
 	G.character = "dhulli"
-	G.pixels = 0
-	G.add_pixels(100)
-	G.add_pixels(-30)
-	check(G.pixels == 100, "Dhulli earns 30% more pixels, spending is not scaled")
+	G.bp = 0
+	G.add_bp(100)
+	G.add_bp(-30)
+	check(G.bp == 100, "Dhulli earns 30% more BP, spending is not scaled")
 	G.add_buff("power")
 	var hit: float = G.player_dmg_mult()
 	G.end_club_buffs()
@@ -75,29 +75,84 @@ func _process(_d: float) -> bool:
 	G.character = "betala"
 	# Freed clubs as allies.
 	G.new_run()
-	G.pixels = 100
+	G.bp = 100
 	check(G.fine(30) == 30, "a fine costs full price before DebSoc is freed")
 	G.cards["debsoc"] = "straight"
-	check(G.fine(30) == 15 and G.pixels == 55, "freed DebSoc halves fines")
+	check(G.fine(30) == 15 and G.bp == 55, "freed DebSoc halves fines")
 	G.cards["vinci"] = "straight"
 	G.attendance = 100.0
 	G.hurt(10.0)
 	check(is_equal_approx(G.attendance, 91.0), "freed Vinci cuts losses by 10%")
-	var p0: int = G.proxies
-	G.beat_club("parvaaz", "straight")
-	check(G.proxies == p0 + 1, "freeing Parvaaz gives a Proxy")
+	# SDC warnings: 0% Attendance is a warning and a refill to 50%; the 3rd expels.
 	G.new_run()
-	# Proxies.
-	G.new_run()
-	G.proxies = 1
-	G.attendance = 5.0
-	G.hurt(10.0)
-	check(is_equal_approx(G.attendance, 50.0) and G.proxies == 0, "a Proxy revives at 50%")
+	var warned := []
 	var detained := [false]
+	G.sdc_warning.connect(func(n): warned.append(n))
 	G.detained.connect(func(): detained[0] = true)
 	G.attendance = 5.0
 	G.hurt(10.0)
-	check(detained[0], "no Proxy left means DETAINED")
+	check(is_equal_approx(G.attendance, 50.0) and G.sdc == 1 and warned == [1] and not detained[0], "0% Attendance is SDC warning 1 and refills to 50%")
+	G.sdc = 1
+	G.beat_club("parvaaz", "straight")
+	check(G.sdc == 0, "freeing Parvaaz clears one SDC warning")
+	G.sdc = 1
+	G.attendance = 5.0
+	G.hurt(10.0)
+	check(G.sdc == 2 and not detained[0] and not G.is_detained(), "the 2nd SDC warning still plays on")
+	G.attendance = 5.0
+	G.hurt(10.0)
+	check(G.sdc == 3 and detained[0] and G.is_detained() and warned == [1, 2], "the 3rd SDC warning expels")
+	detained[0] = false
+	G.hurt(10.0)
+	check(G.sdc == 3 and not detained[0], "hits after expulsion add no 4th warning")
+	# Items, skills and the Badmosi meter.
+	G.new_run()
+	G.character = "betala"
+	var base_dmg: float = G.player_dmg_mult()
+	G.bp = 100
+	check(G.buy("steel_ruler") != "" and G.bp == 100 and not G.owns("steel_ruler"), "a weapon you can't afford is not bought")
+	G.bp = Items.get_item("steel_ruler").price
+	check(G.buy("steel_ruler") == "" and G.bp == 0 and G.equipped.get("weapon") == "steel_ruler", "buying a weapon pays for it and equips it")
+	check(is_equal_approx(G.player_dmg_mult(), base_dmg * 1.1), "the steel ruler adds 10% fight damage")
+	check(G.buy("steel_ruler") != "", "a weapon is bought only once")
+	G.unequip("weapon")
+	check(is_equal_approx(G.player_dmg_mult(), base_dmg), "unequipping removes the bonus")
+	G.inventory["fire_extinguisher"] = 1
+	G.equip("fire_extinguisher")
+	check(G.stat("admin_dmg") >= 1.0 and G.stat("knockback") > 0.0, "the extinguisher hits the Admin harder and shoves further")
+	G.bp = 1000
+	G.attendance = 50.0
+	check(G.buy("chai") == "" and is_equal_approx(G.attendance, 70.0) and not G.owns("chai"), "food from the registry is eaten at once")
+	var spd: float = G.speed_mult()
+	G.bp = 10000
+	check(G.buy_skill("hustle") == "" and G.skill_rank("hustle") == 1, "a skill rank can be bought")
+	check(is_equal_approx(G.speed_mult(), spd + 0.05), "Hustle rank 1 adds 5% move speed")
+	G.buy_skill("hustle")
+	G.buy_skill("hustle")
+	check(G.skill_rank("hustle") == 3 and G.next_skill_cost("hustle") == -1 and G.buy_skill("hustle") != "", "a skill stops at max rank")
+	check(is_equal_approx(G.speed_mult(), spd + 0.15), "Hustle rank 3 adds 15% move speed")
+	G.shift_meter("fun", 500)
+	check(G.meter.fun == 100, "a meter part stops at 100")
+	G.shift_meter("good", -500)
+	check(G.meter.good == 0, "a meter part stops at 0")
+	check(G.badmosi() == roundi((0 + 50 + 100) / 3.0), "the Badmosi meter is the average of its parts")
+	for sid in Skills.ORDER:
+		var sk: Dictionary = Skills.get_skill(sid)
+		check(sk.cost.size() == sk.max and Roster.PERK_NAMES.has(sk.effect), sid + " has a cost per rank and a real stat")
+	for iid in Items.DATA:
+		check(Items.get_item(iid).has_all(["name", "kind", "price", "shop", "desc", "effect", "sprite"]), iid + " has every item field")
+	# Analytics stays silent while no Supabase project is set.
+	var An = root.get_node("Analytics")
+	An.track("lap", {"n": 1})
+	check(An.queue.is_empty() and An.flush() == null, "no Supabase URL: nothing is queued or sent")
+	check("Prefer: return=minimal" in An._headers() and "Authorization: Bearer " + An.SUPABASE_ANON_KEY in An._headers(), "event POSTs carry the Supabase headers")
+	# Economy: the 3000 BP extinguisher takes about 5 to 6 clubs of SD play, with a veg puff (150 BP) bought per club.
+	var straight_bp := int((210 + 490 * 0.7) * 1.5)
+	var A: Dictionary = load("res://scripts/fight/enemy.gd").ARCH
+	var fight_bp: int = A.member.value + A.thrower.value + 3 * A.junior.value + A.senior.value + A.coordinator.value + 280
+	var per_club: float = (straight_bp + fight_bp) / 2.0 - Items.get_item("veg_puff").price
+	var clubs_needed: float = Items.get_item("fire_extinguisher").price / per_club
+	check(clubs_needed >= 5.0 and clubs_needed <= 6.5, "the extinguisher costs 5 to 6.5 clubs of play (%.1f)" % clubs_needed)
 	# SEM UP and specials.
 	G.new_run()
 	check(G.unlocked_specials().size() == 1, "only Downscale at the start")
@@ -137,17 +192,21 @@ func _process(_d: float) -> bool:
 	G.new_run()
 	G.practice = false
 	G.slot = 1
-	G.pixels = 11
+	G.bp = 11
 	G.save_run()
 	G.slot = 2
-	G.pixels = 222
+	G.bp = 222
 	G.sem = 4
 	G.save_run()
 	G.new_run()
-	check(G.load_run(2) and G.pixels == 222 and G.sem == 4 and G.slot == 2, "slot 2 loads its own run")
-	check(int(G.slot_data(1).get("pixels", -1)) == 11, "saving slot 2 leaves slot 1 alone")
+	check(G.load_run(2) and G.bp == 222 and G.sem == 4 and G.slot == 2, "slot 2 loads its own run")
+	check(int(G.slot_data(1).get("bp", -1)) == 11, "saving slot 2 leaves slot 1 alone")
 	G.delete_slot(2)
 	check(not G.slot_used(2) and not G.load_run(2), "a deleted slot is empty")
+	FileAccess.open(G.slot_path(2), FileAccess.WRITE).store_string(JSON.stringify({"pixels": 345, "proxies": 2, "sem": 3}))
+	G.new_run()
+	check(G.load_run(2) and G.bp == 345 and G.sdc == 0, "an old save's pixels load as BP, and old Proxies are not SDC warnings")
+	G.delete_slot(2)
 	for n in kept:
 		if kept[n] == null:
 			G.delete_slot(n)

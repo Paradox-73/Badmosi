@@ -1,10 +1,12 @@
 extends Node
-## Run state (Attendance, Proxies, pixels, SEM, club cards), options,
+## Run state (Attendance, SDC warnings, Badmosi Points, SEM, club cards), options,
 ## the input map, and screen changes.
 
-signal detained
-signal proxy_used
+signal detained              # the 3rd SDC warning: expelled, the run is over
+signal sdc_warning(count: int)
 signal stats_changed
+
+const SDC_MAX := 3
 
 const SAVE_PATH := "user://save.json"  # the old single save, moved into slot 1
 const SLOTS := 3
@@ -30,8 +32,8 @@ var main: Node = null
 
 # Run state
 var attendance := 100.0
-var proxies := 1
-var pixels := 0
+var sdc := 0             # SDC warnings taken this run, 0..SDC_MAX
+var bp := 0             # Badmosi Points, the money
 var credits := 0
 var sem := 1
 var hype := 0
@@ -49,6 +51,13 @@ var autoplay := false    # --autoplay: scenes advance themselves, for frame capt
 var truffles_t := -1.0   # seconds until a Truffles order leaves the gate, -1 when none
 var order_item := ""     # what the rider is bringing: TRUFFLES or JUICY
 var slot := 1            # save slot this run writes to, 1..SLOTS
+var inventory := {}      # item id -> count (see Items)
+var equipped := {}       # "weapon", "hat", "outfit" -> item id
+var skills := {}         # skill id -> rank (see Skills)
+var meter := {"good": 50, "helpful": 50, "fun": 50}   # the Badmosi meter, each part 0..100
+var flags := {}          # string -> any value, for dialogue consequences and quest steps
+var quests := {}         # quest id -> "active", "done" or "failed"
+var achievements := {}   # id -> true; kept across runs in the options file, not the run save
 
 # Settings
 var difficulty := 1
@@ -57,7 +66,7 @@ var assist_double := false
 var opts := {
 	"music": 0.7, "sfx": 0.8, "clean_text": false, "shake": true,
 	"reduce_flash": false, "fullscreen": false, "rhythm_offset": 0, "crt": true,
-	"crt_curve": 3,
+	"crt_curve": 3, "stats": true, "player_id": "",
 }
 
 
@@ -193,6 +202,15 @@ func goto(screen: String, args := {}) -> void:
 		main.change(screen, args)
 
 
+## Where the player is, for analytics: the screen name, plus the club id in a club room.
+func where() -> String:
+	if main == null:
+		return ""
+	if main.screen_name == "club" and main.screen:
+		return "club:" + str(main.screen.get("id"))
+	return main.screen_name
+
+
 # ---------------------------------------------------------------- difficulty
 
 func diff_name() -> String:
@@ -222,8 +240,8 @@ func max_attackers() -> int:
 
 func new_run() -> void:
 	attendance = 100.0
-	proxies = 3 if difficulty == 0 else 1
-	pixels = 0
+	sdc = 0
+	bp = 0
 	credits = 0
 	sem = 1
 	hype = 0
@@ -237,6 +255,12 @@ func new_run() -> void:
 	truffles_t = -1.0
 	order_item = ""
 	practice = false
+	inventory = {}
+	equipped = {}
+	skills = {}
+	meter = {"good": 50, "helpful": 50, "fun": 50}
+	flags = {}
+	quests = {}
 	stats_changed.emit()
 
 
@@ -252,14 +276,19 @@ func hurt(pct: float) -> void:
 		if dhairya <= 0.0:
 			rage_t = 6.0
 	attendance = maxf(0.0, attendance - loss)
+	tallies["att_lost"] = float(tallies.get("att_lost", 0.0)) + loss
 	stats_changed.emit()
-	if attendance <= 0.0:
-		if proxies > 0:
-			proxies -= 1
+	if attendance <= 0.0 and sdc < SDC_MAX:
+		# 0% Attendance is an SDC warning and a refill to 50%; the 3rd one expels.
+		sdc += 1
+		tally("sdc")
+		if sdc < SDC_MAX:
 			attendance = 50.0
-			proxy_used.emit()
 			stats_changed.emit()
+			Analytics.track("sdc_warning", {"count": sdc, "where": where(), "run_seconds": int(run_time)})
+			sdc_warning.emit(sdc)
 		else:
+			Analytics.track("expelled", {"where": where(), "run_seconds": int(run_time), "cards": card_count(), "character": character})
 			detained.emit()
 
 
@@ -268,10 +297,10 @@ func heal(pct: float) -> void:
 	stats_changed.emit()
 
 
-func add_pixels(n: int) -> void:
+func add_bp(n: int) -> void:
 	if n > 0:
-		n = roundi(n * (1.0 + stat("px")))
-	pixels = maxi(0, pixels + n)
+		n = roundi(n * (1.0 + stat("bp")))
+	bp = maxi(0, bp + n)
 	stats_changed.emit()
 
 
@@ -310,13 +339,142 @@ func char_name() -> String:
 	return char_data().name
 
 
-## The perk value for a key (see Roster): the character's own plus every
-## freed club's.
+## The perk value for a key (see Roster): the character's own, plus every
+## freed club's, every equipped item's (see Items) and every skill rank's (see Skills).
+## Items add two keys of their own: admin_dmg (Boss) and knockback (Enemy, Boss).
 func stat(key: String) -> float:
 	var v := float(char_data().perks.get(key, 0.0))
 	for id in cards:
 		v += float(Clubs.ALLIES.get(id, {}).get("perks", {}).get(key, 0.0))
+	for s in equipped:
+		v += float(Items.get_item(equipped[s]).get("effect", {}).get(key, 0.0))
+	for id in skills:
+		var sk := Skills.get_skill(id)
+		if sk.get("effect", "") == key:
+			v += float(sk.per) * int(skills[id])
 	return v
+
+
+# ---------------------------------------------------------------- items and skills
+
+const ORDER_WAIT := 20.0   # seconds of campus time before a phone order's rider leaves the gate
+
+
+## Buys an item. Returns "" when bought, or the reason it wasn't. Food is used
+## at once; a weapon, hat or outfit goes in the inventory and is equipped.
+func buy(id: String) -> String:
+	var it := Items.get_item(id)
+	if it.is_empty():
+		return "NOT SOLD HERE."
+	if Items.equippable(id) and owns(id):
+		return "YOU HAVE ONE ALREADY."
+	if it.effect.get("order", false) and truffles_t >= 0.0:
+		return "ONE ORDER AT A TIME. %s IS ON ITS WAY." % order_item
+	if bp < int(it.price):
+		return "NOT ENOUGH BADMOSI POINTS, FRESHER."
+	add_bp(-int(it.price))
+	Analytics.track("purchase", {"item": id, "price": int(it.price), "shop": it.shop, "bp_after": bp})
+	if Items.equippable(id):
+		inventory[id] = 1
+		equip(id)
+	else:
+		_eat(it)
+	save_run()
+	return ""
+
+
+func _eat(it: Dictionary) -> void:
+	var e: Dictionary = it.effect
+	if e.has("heal"):
+		heal(float(e.heal))
+	if e.has("hype"):
+		add_hype(int(e.hype))
+	if e.has("buff"):
+		# Betala already went bald at the barber once: for him the cut lasts the whole run.
+		var clubs := 99 if it.name == "BETALA CUT" and character == "betala" else int(e.get("clubs", 1))
+		add_buff(e.buff, clubs)
+	if e.get("order", false):
+		truffles_t = ORDER_WAIT
+		order_item = it.name
+
+
+func owns(id: String) -> bool:
+	return int(inventory.get(id, 0)) > 0
+
+
+func equip(id: String) -> void:
+	if not owns(id) or not Items.equippable(id):
+		return
+	equipped[Items.get_item(id).kind] = id
+	Analytics.track("equip", {"slot": Items.get_item(id).kind, "item": id})
+	stats_changed.emit()
+
+
+func unequip(slot_name: String) -> void:
+	equipped.erase(slot_name)
+	stats_changed.emit()
+
+
+func skill_rank(id: String) -> int:
+	return int(skills.get(id, 0))
+
+
+## BP for the next rank of a skill, or -1 when it is at max rank (or unknown).
+func next_skill_cost(id: String) -> int:
+	var sk := Skills.get_skill(id)
+	var r := skill_rank(id)
+	if sk.is_empty() or r >= int(sk.max):
+		return -1
+	return int(sk.cost[r])
+
+
+## Buys the next rank of a skill. Returns "" when bought, or the reason it wasn't.
+func buy_skill(id: String) -> String:
+	var cost := next_skill_cost(id)
+	if cost < 0:
+		return "MAXED OUT."
+	if bp < cost:
+		return "NOT ENOUGH BADMOSI POINTS, FRESHER."
+	add_bp(-cost)
+	skills[id] = skill_rank(id) + 1
+	Analytics.track("skill_upgrade", {"skill": id, "rank": skills[id], "cost": cost})
+	stats_changed.emit()
+	save_run()
+	return ""
+
+
+# ---------------------------------------------------------------- the Badmosi meter, quests, achievements
+
+## The whole Badmosi meter, 0..100: the average of its GOOD, HELPFUL and FUN parts.
+func badmosi() -> int:
+	return roundi((int(meter.good) + int(meter.helpful) + int(meter.fun)) / 3.0)
+
+
+## Moves one part of the meter ("good", "helpful" or "fun") by n, kept in
+## 0..100, and pops the change over the screen. why is a short reason.
+func shift_meter(part: String, n: int, why := "") -> void:
+	if not meter.has(part):
+		push_error("unknown meter part: " + part)
+		return
+	meter[part] = clampi(int(meter[part]) + n, 0, 100)
+	stats_changed.emit()
+	if n != 0:
+		var s := "%+d %s" % [n, part.to_upper()] + (": " + why if why != "" else "")
+		Fx.word(s, Vector2(Px.W / 2.0, 40), Px.C.lime if n > 0 else Px.C.red)
+
+
+func set_quest(id: String, state: String) -> void:
+	quests[id] = state
+	Analytics.track("quest", {"quest": id, "state": state})
+	save_run()
+
+
+func unlock(id: String) -> void:
+	if achievements.has(id):
+		return
+	achievements[id] = true
+	Analytics.track("achievement", {"id": id})
+	save_options()
 
 
 func ally(id: String) -> bool:
@@ -331,13 +489,13 @@ func ally_effect(effect: String) -> bool:
 	return false
 
 
-## Takes a fine in pixels. DebSoc, once freed, argues it down by half.
-func fine(px: int) -> int:
+## Takes a fine in Badmosi Points. DebSoc, once freed, argues it down by half.
+func fine(amount: int) -> int:
 	if ally_effect("fine_half"):
-		px /= 2
-	add_pixels(-px)
-	tally("fines", px)
-	return px
+		amount /= 2
+	add_bp(-amount)
+	tally("fines", amount)
+	return amount
 
 
 func quirk() -> String:
@@ -388,7 +546,7 @@ func tally(key: String, n := 1) -> void:
 
 
 func is_detained() -> bool:
-	return attendance <= 0.0 and proxies <= 0
+	return sdc >= SDC_MAX
 
 
 func card_count() -> int:
@@ -438,8 +596,8 @@ func beat_club(id: String, how: String) -> bool:
 	if first:
 		if ally_effect("heal_on_free"):
 			heal(15)
-		if Clubs.ALLIES.get(id, {}).get("effect", "") == "proxy":
-			proxies += 1
+		if Clubs.ALLIES.get(id, {}).get("effect", "") == "sdc_clear":
+			sdc = maxi(0, sdc - 1)
 	credits += 100
 	var up := false
 	if first and sem < 8:
@@ -467,9 +625,12 @@ func fit_words() -> String:
 	return "FORGET IT!" if opts.clean_text else "F*** IT!"
 
 
-## The player character's look.
+## The player character's look, with the equipped hat, outfit and weapon on.
 func pix_look() -> Dictionary:
-	return char_data().look
+	var look: Dictionary = char_data().look.duplicate()
+	for s in equipped:
+		look.merge(Items.get_item(equipped[s]).get("look", {}), true)
+	return look
 
 
 # ---------------------------------------------------------------- saving
@@ -477,10 +638,12 @@ func pix_look() -> Dictionary:
 func save_run() -> void:
 	if practice:
 		return
-	var d := {"attendance": attendance, "proxies": proxies, "pixels": pixels,
+	var d := {"attendance": attendance, "sdc": sdc, "bp": bp,
 		"credits": credits, "sem": sem, "cards": cards, "difficulty": difficulty,
 		"character": character, "buffs": buffs, "tallies": tallies,
-		"run_time": run_time, "speedrun": speedrun, "order": [truffles_t, order_item]}
+		"run_time": run_time, "speedrun": speedrun, "order": [truffles_t, order_item],
+		"inventory": inventory, "equipped": equipped, "skills": skills, "meter": meter,
+		"flags": flags, "quests": quests}
 	var f := FileAccess.open(slot_path(slot), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -525,8 +688,8 @@ func load_run(n := slot) -> bool:
 		return false
 	slot = n
 	attendance = maxf(30.0, float(d.get("attendance", 100)))
-	proxies = int(d.get("proxies", 1))
-	pixels = int(d.get("pixels", 0))
+	sdc = int(d.get("sdc", 0))
+	bp = int(d.get("bp", d.get("pixels", 0)))  # saves before BP stored "pixels"
 	credits = int(d.get("credits", 0))
 	sem = int(d.get("sem", 1))
 	cards = d.get("cards", {})
@@ -541,6 +704,13 @@ func load_run(n := slot) -> bool:
 	var order: Array = d.get("order", [-1.0, ""])
 	truffles_t = float(order[0])
 	order_item = str(order[1])
+	inventory = d.get("inventory", {})
+	equipped = d.get("equipped", {})
+	skills = d.get("skills", {})
+	meter = {"good": 50, "helpful": 50, "fun": 50}
+	meter.merge(d.get("meter", {}), true)
+	flags = d.get("flags", {})
+	quests = d.get("quests", {})
 	practice = false
 	stats_changed.emit()
 	return true
@@ -549,7 +719,7 @@ func load_run(n := slot) -> bool:
 func save_options() -> void:
 	var f := FileAccess.open(OPTS_PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify(opts))
+		f.store_string(JSON.stringify(opts.merged({"achievements": achievements})))
 
 
 func load_options() -> void:
@@ -559,6 +729,8 @@ func load_options() -> void:
 		if typeof(d) == TYPE_DICTIONARY:
 			for k in d:
 				opts[k] = d[k]
+			achievements = opts.get("achievements", {})
+			opts.erase("achievements")
 	apply_options.call_deferred()
 
 

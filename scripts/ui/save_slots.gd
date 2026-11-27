@@ -40,15 +40,15 @@ func _build() -> void:
 	add_child(menu)
 
 
-## One slot as a line: name, club cards, SEM, pixels and play time.
+## One slot as a line: name, club cards, SEM, Badmosi Points and play time.
 static func row_text(n: int) -> String:
 	var d := Game.slot_data(n)
 	if d.is_empty():
 		return "%d  EMPTY" % n
 	var who: String = Roster.get_char(str(d.get("character", "kanav"))).name
-	return "%d  %-8s CARDS %d/%d  SEM %d  %d PX  %s" % [n, who.to_upper(),
+	return "%d  %-8s CARDS %d/%d  SEM %d  %d BP  %s" % [n, who.to_upper(),
 		Clubs.ORDER.filter(func(id): return d.get("cards", {}).has(id)).size(), Clubs.ORDER.size(), int(d.get("sem", 1)),
-		int(d.get("pixels", 0)), Game.clock(float(d.get("run_time", 0.0)))]
+		int(d.get("bp", d.get("pixels", 0))), Game.clock(float(d.get("run_time", 0.0)))]
 
 
 func _pick(n: int) -> void:
@@ -85,6 +85,8 @@ func _overwrite(n: int) -> void:
 
 func _load(n: int) -> void:
 	if Game.load_run(n):
+		Analytics.track("session_start", {"character": Game.character, "difficulty": Game.diff_name(), "slot": n,
+			"new_run": false, "touch": DisplayServer.is_touchscreen_available()})
 		Game.goto("hub")
 
 

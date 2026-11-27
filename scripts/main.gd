@@ -126,6 +126,7 @@ func change(name: String, args := {}) -> void:
 
 
 func _swap(name: String, args: Dictionary) -> void:
+	Analytics.flush()
 	get_tree().paused = false
 	Fx.slowmo = 1.0
 	set_palette([], 0.0)

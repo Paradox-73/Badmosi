@@ -14,6 +14,9 @@ var fight: Fight = null
 var phase := "intro"
 var fit_hold := 0.0
 var start_fight := false
+var _t0 := 0          # ticks when the club opened, for analytics
+var _lost0 := 0.0     # Attendance lost before this club
+var _ended := false   # club_end already sent
 
 
 func setup(args: Dictionary) -> void:
@@ -50,8 +53,11 @@ func _ready() -> void:
 	Game.main.ui.add_child(hud)
 	if not Game.detained.is_connected(_on_detained):
 		Game.detained.connect(_on_detained)
-	Game.proxy_used.connect(_on_proxy)
+	Game.sdc_warning.connect(_on_sdc)
 	Audio.play_music("hub")
+	_t0 = Time.get_ticks_msec()
+	_lost0 = float(Game.tallies.get("att_lost", 0.0))
+	Analytics.track("club_start", {"club": id, "first": "fight" if start_fight else "minigame"})
 	if Game.attendance <= 0.0:
 		Game.attendance = 100.0
 	if start_fight:
@@ -61,11 +67,12 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_track_end("quit", "fight" if fight else "minigame")
 	Game.end_club_buffs()
 	if Game.detained.is_connected(_on_detained):
 		Game.detained.disconnect(_on_detained)
-	if Game.proxy_used.is_connected(_on_proxy):
-		Game.proxy_used.disconnect(_on_proxy)
+	if Game.sdc_warning.is_connected(_on_sdc):
+		Game.sdc_warning.disconnect(_on_sdc)
 
 
 func _intro() -> void:
@@ -167,9 +174,9 @@ func _watch_boss() -> void:
 
 func _on_game_finished(won: bool, acc: float) -> void:
 	if won:
-		var earned := int((60 + 140 * acc) * 1.5)
-		Game.add_pixels(earned)
-		_victory("straight", ["CLUB BEATEN: PLAYED IT STRAIGHT", "ACCURACY %d%%" % roundi(acc * 100), "RESPECT BONUS +50%%", "+%d PX" % earned])
+		var earned := int((210 + 490 * acc) * 1.5)
+		Game.add_bp(earned)
+		_victory("straight", ["CLUB BEATEN: PLAYED IT STRAIGHT", "ACCURACY %d%%" % roundi(acc * 100), "RESPECT BONUS +50%%", "+%d BP" % earned])
 	else:
 		phase = "failed"
 		Audio.play("wrong", 0.0)
@@ -188,10 +195,21 @@ func _on_game_finished(won: bool, acc: float) -> void:
 
 
 func _on_fight_won() -> void:
-	_victory("flipped", ["CLUB BEATEN: FLIPPED THE TABLE", "PIXELS COLLECTED IN THE FIGHT"])
+	_victory("flipped", ["CLUB BEATEN: FLIPPED THE TABLE", "BADMOSI POINTS COLLECTED IN THE FIGHT"])
+
+
+## club_end for analytics, sent once per visit. via: minigame, fight or flipped.
+func _track_end(result: String, via: String) -> void:
+	if _ended:
+		return
+	_ended = true
+	Analytics.track("club_end", {"club": id, "result": result, "via": via,
+		"seconds": (Time.get_ticks_msec() - _t0) / 1000,
+		"attendance_lost": roundi(float(Game.tallies.get("att_lost", 0.0)) - _lost0)})
 
 
 func _victory(how: String, lines: Array) -> void:
+	_track_end("won", "minigame" if how == "straight" else ("fight" if start_fight else "flipped"))
 	phase = "won"
 	Game.main.set_palette([], 0.0)
 	Audio.play_music("ending")
@@ -245,11 +263,13 @@ func _leave() -> void:
 		Game.goto("hub", {"from": id})
 
 
-func _on_proxy() -> void:
-	Audio.play("proxy", 0.0)
-	Fx.word("PROXY! A FRIEND MARKED YOU PRESENT", Vector2(Px.W / 2.0, 60), Px.C.lime)
+func _on_sdc(count: int) -> void:
+	Audio.play("stamp", 0.0)
+	Fx.word("SDC WARNING %d/%d! ATTENDANCE BACK TO 50%%" % [count, Game.SDC_MAX], Vector2(Px.W / 2.0, 60), Px.C.red)
 
 
+## The 3rd SDC warning. A practice club just starts over; a real run is over
+## and its save slot is cleared.
 func _on_detained() -> void:
 	if phase == "detained":
 		return
@@ -260,36 +280,41 @@ func _on_detained() -> void:
 		fight.over = true
 	Audio.stop_music()
 	Audio.play("detained", 0.0)
-	Game.tally("detained")
+	Game.tally("expelled")
+	_track_end("lost", "fight" if fight else "minigame")
+	if not Game.practice:
+		Game.delete_slot(Game.slot)
 	var cp := CardPages.new()
 	cp.pages = [_detained_page]
-	cp.choices = ["RE-EXAM", "BACK TO HUB"]
+	cp.choices = ["RE-EXAM", "BACK TO CLUB SELECT"] if Game.practice else ["NEW RUN", "MAIN MENU"]
 	Game.main.ui.add_child(cp)
 	var c: int = await cp.chosen
-	Game.attendance = 100.0
-	Game.stats_changed.emit()
-	if c == 0:
-		Game.goto("club", {"id": id})
+	if Game.practice:
+		Game.sdc = 0
+		Game.attendance = 100.0
+		Game.stats_changed.emit()
+		Game.goto("club" if c == 0 else "club_select", {"id": id})
 	else:
-		Game.goto("hub" if not Game.practice else "club_select", {"from": id})
+		Game.new_run()
+		Game.goto("char_select" if c == 0 else "menu")
 
 
-## Game over: the Admin emails your parents. The mail types itself out.
+## Game over: the SDC's expulsion letter to you and your parents. It types itself out.
 func _detained_page(ci: Node2D, t: float) -> void:
-	Px.text_c(ci, "DETAINED", Px.W / 2.0, 8, Px.C.red, 16)
+	Px.text_c(ci, "EXPELLED", Px.W / 2.0, 8, Px.C.red, 16)
 	var r := Rect2(40, 28, Px.W - 80, 100)
 	ci.draw_rect(r, Px.C.white)
 	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 12)), Px.C.blue)
 	Px.text(ci, "NEW MAIL", r.position + Vector2(4, 2), Px.C.white, 8, false)
 	var lines := [
-		"FROM: admin.office@campus",
-		"TO: PARENTS OF %s" % Game.char_name(),
-		"SUBJECT: ATTENDANCE 0% - IMMEDIATE ACTION",
+		"FROM: sdc.office@campus",
+		"TO: %s; CC: PARENTS" % Game.char_name(),
+		"SUBJECT: 3RD SDC WARNING - EXPULSION",
 		"",
-		"DEAR PARENT,",
-		"YOUR WARD WAS FOUND HAVING FUN WITHOUT",
-		"APPROVAL (CIRCULAR NO. 404). ATTENDANCE: 0%.",
-		"KINDLY CALL YOUR WARD. TODAY.",
+		"DEAR STUDENT,",
+		"THE DISCIPLINARY COMMITTEE FOUND YOU HAVING",
+		"FUN WITHOUT APPROVAL 3 TIMES (CIRCULAR 404).",
+		"YOU ARE EXPELLED. RETURN YOUR ID CARD. TODAY.",
 	]
 	var shown := int(t * 60.0)
 	var y := r.position.y + 15

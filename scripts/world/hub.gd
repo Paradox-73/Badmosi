@@ -108,42 +108,32 @@ const LABELS := [
 	["THROWBALL", 8.5, 25.2], ["TUCK SHOP", 40.5, 33.1], ["HEALTH CENTRE", 39.0, 35.3], ["PANINI BRIDGE", 3.5, 6.0],
 ]
 const ANNA_LINES := [
-	"CHAI? CHAI. ALWAYS CHAI.", "OPEN TILL 2 AM. SOMETIMES 3.", "NO CREDIT. ONLY PIXELS.",
+	"CHAI? CHAI. ALWAYS CHAI.", "OPEN TILL 2 AM. SOMETIMES 3.", "NO CREDIT. ONLY BP.",
 	"YOU LOOK TIRED. FRESHER, NO?", "PUFF IS FRESH. FROM MORNING.", "DOSA TAKES TIME. LIKE GRADES.",
 	"ADMIN CAME HERE ONCE. PAID BY FORM.", "SAMBAR REFILL IS FREE.", "EAT. THEN FIGHT.",
 	"FILTER COFFEE: BEST HYPE.",
 ]
-const MENU := [
-	{"name": "CHAI", "price": 30, "desc": "+20% ATTENDANCE"},
-	{"name": "VEG PUFF", "price": 60, "desc": "+40% ATTENDANCE"},
-	{"name": "MASALA DOSA", "price": 120, "desc": "FULL ATTENDANCE"},
-	{"name": "FILTER COFFEE", "price": 80, "desc": "FULL HYPE"},
-	{"name": "PROXY SLIP", "price": 200, "desc": "+1 PROXY (MAX 3)"},
-]
 const RIDER := {"hair": "ink", "skin": "skin2", "cloth": "red", "shade": "maroon", "accent": "gold", "pants": "ink", "hat": "cap"}
 const JUICY_RIDER := {"hair": "ink", "skin": "skin3", "cloth": "orange", "shade": "brown", "accent": "lime", "pants": "navy", "hat": "cap"}
-const ORDER_WAIT := 20.0   # seconds of campus time before the rider leaves the gate
 ## Food stops by map character, plus the phone ("P"), which orders food to wherever you are.
+## Each sells the Items registry entries for its "shop".
 const SHOPS := {
-	"$": {"title": "BHASKARA CANTEEN - OPEN TILL 2 AM", "who": "ANNA", "lines": ANNA_LINES, "menu": MENU,
+	"$": {"title": "BHASKARA CANTEEN - OPEN TILL 2 AM", "who": "ANNA", "lines": ANNA_LINES, "shop": "bhaskara",
 		"look": {"hair": "ink", "skin": "skin3", "cloth": "white", "shade": "mist", "accent": "orange", "pants": "brown"}},
 	"c": {"title": "COFFEE COVE", "who": "BARISTA",
 		"look": {"hair": "brown", "skin": "skin1", "cloth": "brown", "shade": "dark", "accent": "white", "pants": "ink"},
 		"lines": ["COLD COFFEE MAKES YOU FAST. ALLEGEDLY.", "FOAM ART TODAY: A PIXEL HEART.", "BROWNIE IS WARM. BROWNIE IS LIFE.",
 			"SAME BEANS IN BOTH BLOCKS. DON'T TELL.", "RUSH HOUR IS WHEN CLASS ENDS."],
-		"menu": [{"name": "COLD COFFEE", "price": 60, "desc": "+25% SPEED, NEXT CLUB"},
-			{"name": "CAPPUCCINO", "price": 70, "desc": "-25% ATT. LOSS, NEXT CLUB"},
-			{"name": "BROWNIE", "price": 40, "desc": "+30% ATTENDANCE"}]},
+		"shop": "coffee_cove"},
 	"X": {"title": "HAIR CUTTING SALOON", "who": "BARBER",
 		"look": {"hair": "grey", "skin": "skin3", "cloth": "white", "shade": "mist", "accent": "red", "pants": "ink"},
 		"lines": ["THE BETALA CUT. MADE FAMOUS ON THIS CHAIR.", "SIT. NO MIRROR UNTIL I SAY.", "SHORTER? SHORTER. SHORTER.",
 			"WIND RESISTANCE: ZERO.", "HE CAME IN FOR A TRIM. HE LEFT A LEGEND."],
-		"menu": [{"name": "BETALA CUT", "price": 50, "desc": "BALD: +25% SPEED, +3 HYPE, 2 CLUBS"}]},
+		"shop": "barber"},
 	"P": {"title": "PHONE - FOOD DELIVERY", "who": "PHONE", "look": RIDER,
 		"lines": ["RIDER IS 2 MINS AWAY. HAS BEEN FOR 20 MINS.", "DELIVERY TO YOUR LIVE LOCATION. DON'T RUN.",
 			"EXTRA CHEESE IS NOT OPTIONAL.", "JUICE: FRESH. MOSTLY.", "RATE YOUR LAST ORDER: * * * * *"],
-		"menu": [{"name": "TRUFFLES", "price": 150, "desc": "BURGER: FULL ATT., +25% DMG"},
-			{"name": "JUICY", "price": 40, "desc": "JUICE: +30% ATT. (RISKY)"}]},
+		"shop": "phone"},
 }
 
 var player: Player
@@ -325,7 +315,7 @@ func _process(delta: float) -> void:
 		else:
 			healed = true
 			Game.heal(100)
-			Audio.play("proxy", 0.0)
+			Audio.play("chime", 0.0)
 			_say([{"who": "AIKYAM VOLUNTEER", "text": "SOCIAL SERVICE! FREE CHECK-UP. ATTENDANCE BACK TO 100%.", "look": _aikyam()}])
 
 
@@ -357,10 +347,11 @@ func _walk(_delta: float) -> void:
 	if i == 0 and posts_hit.size() == POSTS.size():
 		posts_hit.clear()
 		Game.tally("laps")
-		Game.add_pixels(25)
+		Analytics.track("lap", {"n": int(Game.tallies.laps)})
+		Game.add_bp(90)
 		Game.add_hype(3)
 		Audio.play("semup", 0.0)
-		Fx.word("LAP %d! +25 PX" % int(Game.tallies.laps), player.center() + Vector2(0, -18), Px.C.lime)
+		Fx.word("LAP %d! +90 BP" % int(Game.tallies.laps), player.center() + Vector2(0, -18), Px.C.lime)
 	posts_hit[i] = true
 
 
@@ -378,7 +369,7 @@ func _room_v121() -> void:
 				Game.tally("naps")
 				Game.heal(100)
 				Game.add_hype(5)
-				Audio.play("proxy", 0.0)
+				Audio.play("chime", 0.0)
 				Game.save_run()
 				_close_overlay()
 				_say([{"who": Game.char_name(), "text": "BADMOSI'S BED. STILL SMELLS OF MAGGI AND REBELLION. FULLY RESTED.", "look": Game.pix_look()}])},
@@ -425,10 +416,10 @@ func _pet(cat: Cat) -> void:
 	Audio.play("select", 0.0)
 	Fx.word("<3", cat.position + Vector2(0, -14), Px.C.pink)
 	if cat.rare():
-		Game.add_pixels(20)
+		Game.add_bp(70)
 	if cat.rare() or new_kind:
 		var found := Cat.KINDS.filter(func(k): return Game.tallies.has("cat_" + k[0])).size()
-		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +20 PX" if cat.rare() else ""]}])
+		_say([{"who": cat.kind[0], "text": "%sMEOW. CAT DEX: %d/%d KINDS.%s" % ["RARE CAT! " if cat.rare() else "", found, Cat.KINDS.size(), " +70 BP" if cat.rare() else ""]}])
 	Game.save_run()
 
 
@@ -468,10 +459,10 @@ func _spawn_guards() -> void:
 func _caught(gd: Guard) -> void:
 	gd.stop_t = 3.0
 	gd.chase_t = 0.0
-	var paid := Game.fine(30)
+	var paid := Game.fine(75)
 	Game.tally("caught")
 	Audio.play("whistle", 0.0)
-	await _say([{"who": "SECURITY", "text": "ID CARD? ... LOITERING FINE: %d PX." % paid, "look": Guard.LOOK}])
+	await _say([{"who": "SECURITY", "text": "ID CARD? ... LOITERING FINE: %d BP." % paid, "look": Guard.LOOK}])
 	player.position = _gate_pos()
 	Game.save_run()
 
@@ -532,9 +523,9 @@ func _open_shop(k: String) -> void:
 	bg.shop = shop
 	bg.note = "%s IS ON ITS WAY." % Game.order_item if k == "P" and Game.truffles_t >= 0.0 else shop.lines.pick_random()
 	var items := []
-	for it in shop.menu:
-		var item: Dictionary = it
-		items.append({"text": "%-14s %4d PX  %s" % [item.name, item.price, item.desc], "on": func(): _buy(item, bg)})
+	for id in Items.in_shop(shop.shop):
+		var item := Items.get_item(id)
+		items.append({"text": "%-14s %4d BP  %s" % [item.name, item.price, item.desc], "on": func(): _buy(id, bg)})
 	items.append({"text": "LEAVE", "on": _close_overlay})
 	var m := MenuList.new(items, 330)
 	m.title = shop.title
@@ -546,42 +537,16 @@ func _open_shop(k: String) -> void:
 	overlay = bg
 
 
-func _buy(item: Dictionary, bg: BoardBg) -> void:
-	if Game.pixels < int(item.price):
-		bg.note = "NOT ENOUGH PIXELS, FRESHER."
+func _buy(id: String, bg: BoardBg) -> void:
+	var why := Game.buy(id)
+	if why != "":
+		bg.note = why
 		Audio.play("wrong", 0.0)
 		return
-	match item.name:
-		"CHAI": Game.heal(20)
-		"VEG PUFF": Game.heal(40)
-		"MASALA DOSA": Game.heal(100)
-		"FILTER COFFEE": Game.add_hype(10)
-		"PROXY SLIP":
-			if Game.proxies >= 3 or Game.difficulty == 2:
-				bg.note = "PROXY SLIPS ARE SOLD OUT." if Game.difficulty == 2 else "YOU HAVE 3 ALREADY. GREEDY."
-				Audio.play("wrong", 0.0)
-				return
-			Game.proxies += 1
-		"COLD COFFEE": Game.add_buff("speed")
-		"CAPPUCCINO": Game.add_buff("guard")
-		"BROWNIE": Game.heal(30)
-		"BETALA CUT":
-			# Betala already went bald here once: for him the cut lasts the whole run.
-			Game.add_buff("speed", 99 if Game.character == "betala" else 2)
-			Game.add_hype(3)
-		"TRUFFLES", "JUICY":
-			if Game.truffles_t >= 0.0:
-				bg.note = "ONE ORDER AT A TIME. %s IS ON ITS WAY." % Game.order_item
-				Audio.play("wrong", 0.0)
-				return
-			Game.truffles_t = ORDER_WAIT
-			Game.order_item = item.name
-	Game.add_pixels(-int(item.price))
 	Audio.play("buy", 0.0)
 	bg.note = bg.shop.lines.pick_random()
-	if item.name in ["TRUFFLES", "JUICY"]:
-		bg.note = "ORDER PLACED. THE RIDER LEAVES THE GATE IN %d S." % int(ORDER_WAIT)
-	Game.save_run()
+	if Items.get_item(id).effect.get("order", false):
+		bg.note = "ORDER PLACED. THE RIDER LEAVES THE GATE IN %d S." % int(Game.ORDER_WAIT)
 
 
 ## The delivery rider walks from the main gate to the player, one tile at a time.
@@ -1028,7 +993,7 @@ class BoardBg extends Node2D:
 			draw_texture_rect(tex, Rect2(Vector2(20, 58 - tex.get_height() * 2), tex.get_size() * 2), false)
 			Px.panel(self, Rect2(58, 28, Px.W - 76, 18), Px.C.ink, Px.C.mist)
 			Px.text(self, shop.who + ": " + note, Vector2(64, 33), Px.C.white)
-			Px.text(self, "YOUR PIXELS: %d    ATTENDANCE: %d%%    HYPE: %d" % [Game.pixels, roundi(Game.attendance), Game.hype], Vector2(24, 186), Px.C.gold)
+			Px.text(self, "YOUR PIXELS: %d    ATTENDANCE: %d%%    HYPE: %d" % [Game.bp, roundi(Game.attendance), Game.hype], Vector2(24, 186), Px.C.gold)
 		else:
 			Px.text(self, "MAIN: NEEDED FOR SAC. SIDE: BONUS ALLY. *: DIFFICULTY", Vector2(24, 186), Px.C.steel)
 

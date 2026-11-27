@@ -73,7 +73,7 @@ func _send() -> void:
 		tickets.pop_front()
 		Audio.play("buy", 0.0)
 		Fx.word(["YUM!", "THANKS ANNA!", "PERFECT TRAY!"].pick_random(), Vector2(60, 70), Px.C.lime)
-		Game.add_pixels(5)
+		Game.add_bp(18)
 	else:
 		penalty(10.0, "WRONG TRAY!", Vector2(60, 70))
 	tray.clear()

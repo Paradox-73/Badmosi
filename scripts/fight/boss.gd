@@ -68,11 +68,11 @@ func setup_boss(club_id: String) -> void:
 	var d: Dictionary = Clubs.get_club(club_id)
 	attacks = d.attacks
 	arch = "boss"
-	stats = {"hp": 120, "speed": 30, "dmg": 8, "windup": 0.5, "value": 80}
+	stats = {"hp": 120, "speed": 30, "dmg": 8, "windup": 0.5, "value": 280}
 	is_admin = club_id == "admin"
 	max_hp = (520.0 if is_admin else 300.0) * Clubs.hp_mult()
 	hp = max_hp
-	value = 80
+	value = 280
 	if is_admin:
 		sprite.texture = admin_tex()
 		sprite.offset = Vector2(0, -16)
@@ -304,6 +304,8 @@ func take_hit(dmg: float, dir: Vector2, finisher: bool) -> bool:
 		return false
 	if downscale_t > 0.0:
 		dmg *= 2.0
+	if is_admin:
+		dmg *= 1.0 + Game.stat("admin_dmg")
 	combo_hits += 1.0
 	if combo_hits >= 6.0 and downscale_t <= 0.0:
 		_shove()
@@ -311,7 +313,7 @@ func take_hit(dmg: float, dir: Vector2, finisher: bool) -> bool:
 	Fx.hitstop(0.1 if finisher else 0.06)
 	Audio.play("finisher" if finisher else ["hit", "hit2"].pick_random())
 	hp -= dmg
-	knock = dir * (80.0 if finisher else 20.0)
+	knock = dir * (80.0 if finisher else 20.0) * (1.0 + Game.stat("knockback"))
 	if finisher:
 		Fx.word(Clubs.get_club(club).words.pick_random(), center() + Vector2(0, -22), Px.C.gold)
 		Fx.shake(2, 0.1)
