@@ -3,7 +3,7 @@ extends Node2D
 ## A chest on the campus lawns (see Chests). Walk into it to open it.
 
 const LOOKS := {
-	"box": {"body": "tan", "band": "brown", "lock": "tan"},
+	"box": {"body": "tan", "band": "brown", "lock": "brown"},
 	"trunk": {"body": "brown", "band": "steel", "lock": "gold"},
 	"locker": {"body": "gold", "band": "orange", "lock": "white"},
 	"drop": {"body": "violet", "band": "gold", "lock": "gold"},
@@ -43,8 +43,8 @@ static func paint(ci: CanvasItem, pos: Vector2, kind: String, open: bool, s: int
 	r.call(1, 7, 10, 1, band)
 	if open:
 		r.call(1, 4, 10, 1, Px.C.ink)
-		r.call(0, -1, 12, 4, Px.C.dark)
-		r.call(1, 0, 10, 2, body.darkened(0.2))
+		r.call(0, 0, 12, 4, Px.C.dark)
+		r.call(1, 1, 10, 2, body.darkened(0.2))
 	else:
 		r.call(0, 1, 12, 4, Px.C.dark)
 		r.call(1, 2, 10, 2, body.lightened(0.1))

@@ -62,12 +62,15 @@ Pick a character, then walk the campus. It follows the campus Keep Fit board: th
 College life is the rule set:
 - **Attendance** is your only health. Every minigame mistake and every hit costs some. At 0% you get an **SDC warning** from the disciplinary committee and Attendance refills to 50%. The HUD shows warnings as three pips.
 - The **3rd SDC warning** expels you: the SDC emails you and your parents, and the run is over.
-- **Badmosi Points (BP)** are money. Spend them at the Bhaskara canteen, Coffee Cove, or on your phone. A club won straight pays about 830 BP at 70% accuracy, a club fight drops about 540 BP, and a chai is 75 BP. The **fire extinguisher** (3000 BP, Bhaskara canteen) hits the Admin twice as hard and sprays foam that shoves enemies further: about five or six clubs of saving.
+- **Badmosi Points (BP)** are money. Spend them at the shops on campus, on your phone, or on skills (pause > SKILLS, or the study desk in V121). A club won straight pays about 830 BP at 70% accuracy, a club fight drops about 540 BP, and a chai is 75 BP. The **fire extinguisher** (3000 BP, Bhaskara canteen) hits the Admin twice as hard and sprays foam that shoves enemies further: about five or six clubs of saving.
 - Each new club card is a **SEM UP**: more fight damage, smaller Attendance losses.
 - Every 3 cards unlock a new fight special.
 
 On campus:
 - **Security guards** patrol the paths like Pac-Man ghosts. Get spotted on a path and they chase you. Caught means a loitering fine and a walk back to the gate.
+- **Shops**: the Bhaskara canteen (food and the extinguisher), the Bhaskara tuck shop (steel ruler), the kit stall by the ground (cricket bat) and the MPH merch counter (hats and outfits). Each shop shows the item, its price and what it does; press J to buy, and J again on something you own to put it on or take it off. Pause > BAG changes your weapon, hat and outfit and eats food found in chests.
+- **Chests**: 2 or 3 wait on the lawns each time you come back to campus. The cardboard box is free; the locked trunk and gold locker cost BP and have better odds, but any chest can roll COMMON (less BP than it cost) or CURSED (pet kharab, a fine, or losing your hype). Winning a club sometimes drops a chest by the door.
+- **Double or nothing**: before each club you can stake 100 or 250 BP. A straight minigame win pays it back twice; failing or flipping the table loses it. After a win, the REWARDS card shows the BP you made and the best upgrade you can afford.
 - **Coffee Cove** (Aryabhatta and Ramanujan): cold coffee for speed, cappuccino for smaller Attendance losses, brownies to heal. Food buffs last until the end of your next club.
 - **Your phone** (L, or Y on a pad): order Truffles or Juicy. A rider leaves the main gate 20 seconds later and walks to wherever you are. A Truffles burger is a full heal and more fight damage. Juicy is cheap and heals a little; sometimes it ends in *pet kharab*: slower, with washroom breaks.
 - **The jogging track** is a loop. Run all the way round and back to the main gate for a lap: +90 BP and hype. The HUD shows how far you have walked.
@@ -206,7 +209,7 @@ godot --headless --path . --script res://tools/ui_smoke.gd
 
 These check that every script compiles, that the room files are valid, that the quiz, debate lines and club data are complete, that the game rules hold, and that the hub boards, canteen and pause menu work.
 
-Arguments after `--` open a screen directly, for testing and frame captures: `--screen=<name>`, `--club=<id>`, `--fight` and `--autoplay`.
+Arguments after `--` open a screen directly, for testing and frame captures: `--screen=<name>`, `--club=<id>`, `--fight`, `--autoplay`, `--bp=<n>`, `--equip=<item id>`, and on campus `--open=<shop id>|bag|skills|chest`.
 
 ```
 godot --path . --write-movie out/frames.png --fixed-fps 30 --quit-after 200 -- --screen=club --club=impulse --autoplay

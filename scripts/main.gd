@@ -106,6 +106,11 @@ func _ready() -> void:
 			args["fight"] = true
 		if a.begins_with("--char="):
 			Game.character = a.substr(7)
+		if a.begins_with("--bp="):   # start with Badmosi Points, for frame captures
+			Game.bp = int(a.substr(5))
+		if a.begins_with("--equip="):   # wear an item from the start, for frame captures
+			Game.inventory[a.substr(8)] = 1
+			Game.equip(a.substr(8))
 	_swap(first, args)
 
 
