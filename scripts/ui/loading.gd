@@ -2,7 +2,10 @@ extends Node2D
 ## The loading screen on boot and before big screen changes (Main.LOADS_BEFORE):
 ## a pixel progress bar, a gang member jogging along it, and a tip from
 ## data/tips.txt. It stays at least MIN_SEC, longer for a long tip so it can be
-## read; any key, button or tap skips it.
+## read; any key, button or tap skips that wait. It also renders the music
+## ahead (Audio.prewarm), one loop per frame, and stays until that is done:
+## the web build has no threads, and a loop rendered later stalls the game.
+## Then it loads the next screen's script, which is just as slow to compile.
 
 const MIN_SEC := 1.2
 const MAX_SEC := 3.5
@@ -19,6 +22,8 @@ var dur := MIN_SEC
 var t := 0.0
 var runner := "kanav"
 var _done := false
+var _work := 1   # music items queued when the screen opened
+var _next_loaded := false
 
 
 func setup(args: Dictionary) -> void:
@@ -31,6 +36,12 @@ func _ready() -> void:
 	tip_lines = UiChrome.wrap(Game.hint(tip), WRAP)
 	dur = clampf(MIN_SEC + tip.length() / 50.0, MIN_SEC, MAX_SEC)
 	runner = Roster.ORDER[randi() % Roster.ORDER.size()]
+	Audio.prewarm()
+	if next in ["hub", "club", "opening"]:
+		Audio.prewarm_layers(Game.character)
+	if Audio.prewarm_left() > 0:
+		Audio.stop_music()   # a song playing over the render stalls would stutter
+	_work = maxi(1, Audio.prewarm_left())
 
 
 ## Every tip in data/tips.txt: one per line; blank lines and "#" lines are skipped.
@@ -56,7 +67,12 @@ static func pick_tip() -> String:
 func _process(delta: float) -> void:
 	t += delta
 	queue_redraw()
-	if t >= dur:
+	if Audio.prewarm_left() > 0:
+		return
+	if not _next_loaded and Game.main:
+		Game.main.screen_script(next)
+		_next_loaded = true
+	elif t >= dur:
 		_go()
 
 
@@ -65,7 +81,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton or e is InputEventAction:
 		get_viewport().set_input_as_handled()
-		_go()
+		dur = 0.0   # leaves as soon as the music is ready
 
 
 func _go() -> void:
@@ -82,7 +98,8 @@ func _draw() -> void:
 			draw_rect(Rect2((i * 97) % Px.W, (i * 53) % 90, 1, 1), Px.C.slate if i % 3 else Px.C.mist)
 	Px.text_c(self, "BADMOSI", Px.W / 2.0, 30, Px.C.gold, 24)
 	# The bar fills fast, then eases, like every real loading bar.
-	var frac := 1.0 - pow(1.0 - clampf(t / dur, 0.0, 1.0), 2.0)
+	var eased := 1.0 - pow(1.0 - clampf(t / dur, 0.0, 1.0), 2.0) if dur > 0.0 else 1.0
+	var frac := minf(eased, 1.0 - Audio.prewarm_left() / float(_work))
 	var bar := Rect2(72, 104, 240, 10)
 	Px.bar(self, bar, frac, Px.C.gold)
 	for x in range(int(bar.position.x) + 2, int(bar.position.x + 2 + (bar.size.x - 4) * frac), 8):

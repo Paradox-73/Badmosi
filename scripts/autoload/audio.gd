@@ -353,7 +353,9 @@ var _layer_tasks := {}     # same key -> WorkerThreadPool task id
 var _layer_done := {}
 var _layer_key := ""       # key of the stems now loaded into the players
 var _layer_vol := [0.0, 0.0, 0.0]
-var _layer_queue := []     # [song, character] to render on a build without threads
+## Songs that carry adaptive stems: the ones that play in hub, club and opening,
+## the only screens where stems are heard. Rhythm games keep their own tempo and mix.
+const LAYERED := ["fight", "boss", "admin", "hub", "minigame"]
 
 
 ## Target level (0..1) of each stem for the run state. Calm at 60%+ Attendance;
@@ -366,9 +368,8 @@ static func layer_mix(att: float, sdc: int, boss: bool) -> Array:
 	return [clampf(danger * 2.0, 0.0, 1.0), clampf((danger - 0.4) / 0.4, 0.0, 1.0), 1.0 if boss else 0.0]
 
 
-## Songs that carry adaptive stems. Rhythm games keep their own tempo and mix.
 static func layered(name: String) -> bool:
-	return name in ["fight", "boss", "admin", "hub", "minigame"] or name.begins_with("theme_")
+	return name in LAYERED
 
 
 ## Renders the three stems for a song and a character. Same length as the song
@@ -457,8 +458,8 @@ func _start_layers(name: String) -> void:
 				_done_lock.lock()
 				_layer_done[key] = st
 				_done_lock.unlock())
-	else:
-		_layer_queue = [name, who]   # rendered next frame, so the song itself starts on time
+	elif not _prewarm.has(key):
+		_prewarm.push_front(key)   # rendered next frame, so the song itself starts on time
 
 
 func _play_layers(key: String) -> void:
@@ -538,7 +539,9 @@ func play_music_soon(name: String) -> void:
 			_done_lock.unlock())
 
 
-## Renders the remaining music loops one per frame, so later screen changes don't stall.
+## Music to render ahead, one item per frame, while the loading screen is up,
+## so screen changes and the music itself never stall: song names, and
+## "song|character" keys for a song's stems.
 var _prewarm: Array = []
 
 
@@ -546,6 +549,18 @@ func prewarm() -> void:
 	for s in SONGS:
 		if not _songs.has(s) and not _prewarm.has(s):
 			_prewarm.append(s)
+
+
+## Queues the stems of every layered song for one character.
+func prewarm_layers(who: String) -> void:
+	for s in LAYERED:
+		var key: String = s + "|" + who
+		if not _layer_streams.has(key) and not _layer_tasks.has(key) and not _prewarm.has(key):
+			_prewarm.append(key)
+
+
+func prewarm_left() -> int:
+	return _prewarm.size()
 
 
 ## Urgency this frame, 0 to 1: low attendance, a timer running out, a guard
@@ -566,11 +581,6 @@ func _process(_d: float) -> void:
 	if music.playing:
 		# Gathik's SLOWMO drags the music down with the enemies.
 		music.pitch_scale = (1.0 + 0.14 * _urge) * (1.0 - 0.3 * Fx.foe_amount())
-	if not _layer_queue.is_empty():
-		var lk: String = _layer_queue[0] + "|" + _layer_queue[1]
-		_layer_streams[lk] = _render_layers(_layer_queue[0], _layer_queue[1])
-		_layer_queue = []
-		_play_layers(lk)
 	for k in _layer_tasks.keys():
 		if WorkerThreadPool.is_task_completed(_layer_tasks[k]):
 			WorkerThreadPool.wait_for_task_completion(_layer_tasks[k])
@@ -592,7 +602,11 @@ func _process(_d: float) -> void:
 				play_music(n)
 	if not _prewarm.is_empty():
 		var s: String = _prewarm.pop_front()
-		if not _songs.has(s):
+		if "|" in s:
+			if not _layer_streams.has(s):
+				_layer_streams[s] = _render_layers(s.get_slice("|", 0), s.get_slice("|", 1))
+			_play_layers(s)   # does nothing unless that song is the one playing
+		elif not _songs.has(s):
 			_songs[s] = _render_song(s)
 	if music.playing:
 		var p := music.get_playback_position()

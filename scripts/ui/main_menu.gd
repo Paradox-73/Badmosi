@@ -4,11 +4,12 @@ extends Node2D
 var menu: MenuList
 var t := 0.0
 var diff_menu: MenuList
+const DESC := ["HD: HALF DAMAGE, WIDER WINDOWS, MORE TIME", "SD: AS DESIGNED", "8-BIT: HARDER, MORE ENEMIES, TORCH GUARDS"]
+const DESC_WRAP := 27   # characters per difficulty line: 27 x 6 px fits the 180 px menu panel
 
 
 func _ready() -> void:
 	Audio.play_music("title")
-	Audio.prewarm()
 	var items := [
 		{"text": "NEW GAME", "on": _new_game},
 		{"text": "LOAD GAME", "on": func(): Game.goto("slots", {"mode": "load"}), "disabled": not Game.has_save()},
@@ -42,6 +43,7 @@ func _new_game() -> void:
 	], 170)
 	diff_menu.title = "CHOOSE YOUR RESOLUTION"
 	diff_menu.sel = 1
+	diff_menu.position = Vector2(Px.W / 2.0, 84)   # inside the menu panel, like the main list
 	diff_menu.back.connect(func():
 		diff_menu.queue_free()
 		menu.visible = true
@@ -71,6 +73,7 @@ func _draw() -> void:
 	Px.text_c(self, "A PIXEL ADVENTURE AT IIIT-B", Px.W / 2.0, 52, Px.C.steel)
 	UiChrome.panel(self, Rect2(Px.W / 2.0 - 90, 74, 180, 128))   # keeps the rows readable over the skyline
 	if diff_menu and is_instance_valid(diff_menu):
-		var lines := ["HD: HALF DAMAGE, WIDER WINDOWS, MORE TIME", "SD: AS DESIGNED", "8-BIT: HARDER, MORE ENEMIES, TORCH GUARDS"]
-		Px.text_c(self, lines[diff_menu.sel], Px.W / 2.0, 150, Px.C.mist)
+		var wrapped := UiChrome.wrap(DESC[diff_menu.sel], DESC_WRAP)
+		for i in wrapped.size():
+			Px.text_c(self, wrapped[i], Px.W / 2.0, 146 + i * 11, Px.C.mist)
 	UiChrome.footer(self, "J: SELECT   K: BACK   ARROWS: MOVE")

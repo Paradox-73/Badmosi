@@ -37,7 +37,9 @@ static func met(id: String, g: Node) -> bool:
 		"first_card": return g.cards.size() >= 1
 		"campus_free": return g.club_card_count() >= Clubs.ORDER.size()
 		"beat_admin": return g.cards.has("admin")
-		"cat_dex": return cat_kinds_found(t) >= load("res://scripts/world/hub.gd").Cat.KINDS.size()
+		# Loading hub.gd compiles the whole campus script: a 1.5 s stall on the web
+		# build. Only pay for it once a cat has been found.
+		"cat_dex": return cat_kinds_found(t) > 0 and cat_kinds_found(t) >= load("res://scripts/world/hub.gd").Cat.KINDS.size()
 		"laps_10": return int(t.get("laps", 0)) >= 10
 		"side_club": return Clubs.SIDE.any(func(i): return g.cards.has(i))
 		"all_quirks": return quirks_used(g.achievements) >= quirk_count()
