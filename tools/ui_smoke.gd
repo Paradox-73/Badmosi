@@ -5,6 +5,7 @@ extends SceneTree
 var step := 0
 var wait := 0
 var fails := 0
+var tries := 0
 var main: Node
 
 
@@ -74,8 +75,8 @@ func _process(_d: float) -> bool:
 			wait = 5
 		8:
 			check(paused, "Esc pauses")
-			tap("down")   # CONTROLS
-			tap("down")   # ASSISTS
+			for i in 4:   # BAG, SKILLS, CONTROLS, ASSISTS
+				tap("down")
 			tap("accept")
 			wait = 5
 		9:
@@ -152,12 +153,77 @@ func _process(_d: float) -> bool:
 		23:
 			check(int(G.tallies.get("cats", 0)) == 1, "walking into a cat pets it")
 			close_dialogues()
-			main.screen._open_board("3")
+			G.bp = 1000
+			main.screen._open_shop("E")
 			wait = 5
 		24:
 			tap("accept")
-			wait = 40
+			wait = 5
 		25:
+			check(G.equipped.get("hat", "") == "top_hat" and G.bp == 700, "the merch counter sells and equips the top hat")
+			tap("accept")
+			wait = 5
+		26:
+			check(not G.equipped.has("hat") and G.owns("top_hat") and G.bp == 700, "pressing an owned hat takes it off for free")
+			G.bp = 100
+			tap("down")
+			tap("accept")
+			wait = 5
+		27:
+			check(not G.owns("wizard_hat") and G.bp == 100 and main.screen.overlay.bad_t > 0.0, "a hat you cannot afford is refused with feedback")
+			tap("cancel")
+			wait = 5
+		28:
+			check(not main.screen.busy, "K closes the shop")
+			G.bp = 1000
+			tap("pause")
+			wait = 5
+		29:
+			tap("down")
+			tap("down")   # SKILLS
+			tap("accept")
+			wait = 5
+		30:
+			tap("accept")   # HUSTLE, 200 BP
+			wait = 5
+		31:
+			check(G.skill_rank("hustle") == 1 and G.bp == 800, "the pause menu skill screen buys a rank")
+			tap("cancel")
+			wait = 3
+		32:
+			check(paused, "back from skills returns to the pause menu")
+			tap("cancel")
+			wait = 5
+		33:
+			check(not paused, "and back again resumes")
+			var ch = main.screen.chests[0]
+			ch.kind = "box"
+			ch.cd = 0.0
+			ch.position = main.screen.player.position
+			wait = 3
+		34:
+			check(main.screen.overlay != null and main.screen.overlay.has_signal("done"), "walking into a chest asks to open it")
+			tap("accept")
+			wait = 5
+		35:
+			var ov = main.screen.overlay
+			if ov != null and ov.phase != "result" and tries < 2000:   # the animation runs on real time
+				tries += 1
+				return false
+			check(main.screen.overlay != null and main.screen.overlay.phase == "result" and int(G.tallies.get("chests", 0)) == 1, "a free chest shakes, bursts and shows its reward")
+			if ov != null:
+				ov.t = 1.0   # past the short guard that stops a held key skipping the card
+			tap("accept")
+			wait = 5
+		36:
+			check(main.screen.chests[0].opened and not main.screen.busy, "an opened chest stays open")
+			close_dialogues()
+			main.screen._open_board("3")
+			wait = 5
+		37:
+			tap("accept")
+			wait = 40
+		38:
 			check(main.screen_name == "club", "board opens a club")
 			print("ui smoke: %d problems" % fails)
 			quit(1 if fails > 0 else 0)

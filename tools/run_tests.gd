@@ -141,6 +141,68 @@ func _process(_d: float) -> bool:
 		check(sk.cost.size() == sk.max and Roster.PERK_NAMES.has(sk.effect), sid + " has a cost per rank and a real stat")
 	for iid in Items.DATA:
 		check(Items.get_item(iid).has_all(["name", "kind", "price", "shop", "desc", "effect", "sprite"]), iid + " has every item field")
+	# Chests, the bet and the shop path. Loaded at run time: they use the autoloads.
+	var Ch = load("res://scripts/data/chests.gd")
+	var St = load("res://scripts/ui/store.gd")
+	var PxN = root.get_node("Px")
+	# Chests: rarity rolls follow each kind's weights, within 2 points over 20000 seeded rolls.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	for kind in Ch.KINDS:
+		var w: Dictionary = Ch.KINDS[kind].weights
+		var total := 0
+		for r in Ch.RARITIES:
+			total += int(w[r])
+		var seen := {}
+		for i in 20000:
+			var r: String = Ch.roll_rarity(w, rng)
+			seen[r] = int(seen.get(r, 0)) + 1
+		var worst := 0.0
+		for r in Ch.RARITIES:
+			worst = maxf(worst, absf(100.0 * int(seen.get(r, 0)) / 20000.0 - 100.0 * int(w[r]) / total))
+		check(worst < 2.0, "%s chest rarities match their weights (off by %.2f points)" % [kind, worst])
+	G.new_run()
+	G.bp = 100
+	var shut: Dictionary = Ch.open("trunk", rng)
+	check(shut.has("error") and G.bp == 100 and int(G.tallies.get("chests", 0)) == 0, "a locked chest never opens without the BP")
+	G.bp = 150
+	var got: Dictionary = Ch.open("trunk", rng)
+	check(not got.has("error") and got.rarity in Ch.RARITIES and got.text != "" and int(G.tallies.get("chests", 0)) == 1, "a paid chest opens and says what it held")
+	var low := 999999
+	var cursed := 0
+	for i in 400:
+		var rr: Dictionary = Ch.roll_reward(Ch.roll_rarity(Ch.KINDS.trunk.weights, rng), rng)
+		if rr.kind == "bp":
+			low = mini(low, int(rr.amount))
+		if rr.rarity == "cursed":
+			cursed += 1
+	check(low < int(Ch.KINDS.trunk.cost) and cursed > 0, "a 150 BP chest can hold less than it cost, or a curse")
+	G.new_run()
+	G.inventory["chai"] = 2
+	G.attendance = 50.0
+	check(G.use_item("chai") == "" and is_equal_approx(G.attendance, 70.0) and int(G.inventory.chai) == 1, "chai from a chest is eaten from the bag")
+	check(G.use_item("top_hat") != "", "a hat is not food")
+	# The double-or-nothing bet: only a straight minigame win pays, double the stake.
+	check(Ch.bet_payout(100, "straight") == 200, "a straight win pays double the stake")
+	check(Ch.bet_payout(100, "flipped") == 0 and Ch.bet_payout(250, "lost") == 0, "flipping or failing loses the stake")
+	check(Ch.stakes(99).is_empty() and Ch.stakes(100) == [100] and Ch.stakes(5000) == [100, 250], "only stakes you can cover are offered")
+	# The shop path: press to buy (equips it), press again to take it off or put it on.
+	G.new_run()
+	G.bp = 1499
+	check(St.press("cricket_bat")[0] == false and not G.owns("cricket_bat") and G.bp == 1499, "the kit stall refuses a bat you can't afford")
+	G.bp = 1500
+	check(St.press("cricket_bat")[0] and G.bp == 0 and G.equipped.get("weapon") == "cricket_bat", "buying the bat at the stall pays and equips it")
+	check(St.press("cricket_bat")[0] and not G.equipped.has("weapon") and G.bp == 0, "pressing it again takes it off for free")
+	check(St.press("cricket_bat")[0] and G.equipped.get("weapon") == "cricket_bat" and G.bp == 0, "and again puts it back on")
+	G.bp = 3000
+	St.press("fire_extinguisher")
+	check(G.equipped.get("weapon") == "fire_extinguisher" and G.pix_look().get("prop") == "extinguisher", "the extinguisher replaces the bat and shows in the hand")
+	for iid in Items.DATA:
+		var spr: String = Items.get_item(iid).sprite
+		check(spr == "" or PxN.ICONS.has(spr), iid + " has a drawn icon")
+		check(Items.get_item(iid).kind in ["hat", "outfit"] or spr != "", iid + " food or weapon has an icon")
+	for shop_id in ["bhaskara", "stationery", "sports", "merch", "coffee_cove", "barber", "phone"]:
+		check(not Items.in_shop(shop_id).is_empty(), shop_id + " sells something")
 	# Analytics stays silent while no Supabase project is set.
 	var An = root.get_node("Analytics")
 	An.track("lap", {"n": 1})
