@@ -19,11 +19,11 @@ const DIRS := {"left": Vector2.LEFT, "right": Vector2.RIGHT, "up": Vector2.UP, "
 ## offset from that corner in overlay pixels, its radius, and its captions
 ## (screen name -> caption, "" for every other screen).
 const BUTTONS := {
-	"a": {"label": "A", "actions": ["attack", "accept"], "corner": Vector2(1, 1), "off": Vector2(-36, -36), "r": 18.0, "cap": {"": "HIT/OK"}},
-	"b": {"label": "B", "actions": ["dodge", "cancel"], "corner": Vector2(1, 1), "off": Vector2(-78, -20), "r": 14.0, "cap": {"": "DASH"}},
-	"c": {"label": "C", "actions": ["special"], "corner": Vector2(1, 1), "off": Vector2(-20, -82), "r": 14.0, "cap": {"": "SPECIAL", "hub": "PHONE"}},
-	"d": {"label": "D", "actions": ["switch"], "corner": Vector2(1, 1), "off": Vector2(-64, -66), "r": 14.0, "cap": {"": "SWITCH", "hub": "MAP"}},
-	"flip": {"label": "FLIP", "actions": ["fit"], "corner": Vector2(1, 1), "off": Vector2(-116, -20), "r": 15.0, "cap": {"": "HOLD"}},
+	"a": {"label": "A", "actions": ["attack", "accept"], "corner": Vector2(1, 1), "off": Vector2(-40, -44), "r": 18.0, "cap": {"": "HIT/OK"}},
+	"b": {"label": "B", "actions": ["dodge", "cancel"], "corner": Vector2(1, 1), "off": Vector2(-86, -26), "r": 14.0, "cap": {"": "DASH"}},
+	"c": {"label": "C", "actions": ["special"], "corner": Vector2(1, 1), "off": Vector2(-24, -100), "r": 14.0, "cap": {"": "SPECIAL", "hub": "PHONE"}},
+	"d": {"label": "D", "actions": ["switch"], "corner": Vector2(1, 1), "off": Vector2(-78, -80), "r": 14.0, "cap": {"": "SWITCH", "hub": "MAP"}},
+	"flip": {"label": "FLIP", "actions": ["fit"], "corner": Vector2(1, 1), "off": Vector2(-130, -26), "r": 15.0, "cap": {"": "HOLD"}},
 	"pause": {"label": "II", "actions": ["pause"], "corner": Vector2(1, 0), "off": Vector2(-18, 18), "r": 14.0, "cap": {}},
 }
 
@@ -238,8 +238,6 @@ func _draw_overlay() -> void:
 		_disc(base, STICK_R + 2, Color(Px.C.slate, 0.3))
 		_disc(knob.round(), 10, Color(Px.C.dark, 0.8))
 		_disc(knob.round(), 9, Color(Px.C.gold, 0.8))
-	else:
-		Px.text(_draw_node, "STICK", Vector2(10, size.y - 14), Color(Px.C.steel, 0.6), 8, true, true)
 
 
 ## A filled pixel circle: one rect per row, so its edge is stepped like a sprite.
@@ -254,11 +252,11 @@ func _draw_rotate(size: Vector2) -> void:
 	_draw_node.draw_rect(Rect2(Vector2.ZERO, size), Px.C.ink)
 	var c := (size / 2.0).round()
 	# A phone on its side, and the turn arrow.
-	_draw_node.draw_rect(Rect2(c + Vector2(-12, -46), Vector2(24, 40)), Px.C.steel)
-	_draw_node.draw_rect(Rect2(c + Vector2(-10, -43), Vector2(20, 32)), Px.C.blue)
-	_draw_node.draw_rect(Rect2(c + Vector2(20, -32), Vector2(40, 24)), Px.C.gold)
-	_draw_node.draw_rect(Rect2(c + Vector2(23, -30), Vector2(32, 20)), Px.C.night)
-	_draw_node.draw_rect(Rect2(c + Vector2(4, -54), Vector2(30, 2)), Px.C.lime)
-	_draw_node.draw_rect(Rect2(c + Vector2(32, -56), Vector2(2, 8)), Px.C.lime)
+	_draw_node.draw_rect(Rect2(c + Vector2(-36, -46), Vector2(24, 40)), Px.C.steel)
+	_draw_node.draw_rect(Rect2(c + Vector2(-34, -43), Vector2(20, 32)), Px.C.blue)
+	_draw_node.draw_rect(Rect2(c + Vector2(-4, -32), Vector2(40, 24)), Px.C.gold)
+	_draw_node.draw_rect(Rect2(c + Vector2(-1, -30), Vector2(32, 20)), Px.C.night)
+	_draw_node.draw_rect(Rect2(c + Vector2(-20, -54), Vector2(30, 2)), Px.C.lime)
+	_draw_node.draw_rect(Rect2(c + Vector2(8, -56), Vector2(2, 8)), Px.C.lime)
 	Px.text_c(_draw_node, "ROTATE YOUR PHONE", c.x, c.y + 6, Px.C.gold, 8, true, true)
 	Px.text_c(_draw_node, "BADMOSI PLAYS SIDEWAYS", c.x, c.y + 18, Px.C.steel, 8, true, true)
