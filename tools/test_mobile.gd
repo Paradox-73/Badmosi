@@ -233,6 +233,19 @@ func _static_checks(G) -> void:
 		check(UiChrome.wrap(c.note, 40).size() <= 2, "circular %s note fits" % id)
 		_clean(" ".join(c.lines) + " " + c.note, "circular " + id)
 		check(not Circulars.at(c.spot).is_empty(), "circular %s has a spot" % id)
+	var hub = load("res://scripts/world/hub.gd")
+	var spots: Array = hub.NOTICES.values()
+	for id in Circulars.DATA:
+		check(Circulars.DATA[id].spot in spots, "circular %s is pinned on campus" % id)
+	for c in hub.NOTICES:
+		var ch: String = hub.MAP[c.y][c.x]
+		check(not ch in [".", "p", "g", "j", "k", "v", "q"] and not ch in hub.BUILDINGS and not ch in hub.SHOPS, "notice at %s hangs on a plain wall" % c)
+		var open_side := false
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = c + d
+			if n.y >= 0 and n.y < hub.MAP.size() and hub.MAP[n.y][n.x] in [".", "p", "g", "j"]:
+				open_side = true
+		check(open_side, "notice at %s can be reached" % c)
 	var v = Circulars.open("c404")
 	check(v != null and G.flags.has("read_circular") and G.flags.has("read_circular_404"), "reading circular 404 sets its flags")
 	check(Lore.unlocked("circulars"), "reading a circular opens the circulars entry")

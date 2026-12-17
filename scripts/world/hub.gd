@@ -30,27 +30,27 @@ const MAP := [
 	"xgj.VVVVV.ggAAAAAAAA1AAAAAAAAAAcAAAAAAApj.RRRRRRRRRRRRR.jggx",
 	"xgj.VVVVV.gpppppppppppppppppppppppppppppj.RRRRRRRRRRRRR.jggx",
 	"xgj.VVVVW.pppppppppppppppppppppjjjjjjjjgj.RRRRRRRRRRRRR.jggx",
-	"xgj.VVVVV.pgTgggggggggTgggOUUTgjkkkkkkkgj.cRRRRRRRRRRRR.jggx",
-	"xgj.VVVVV.pgggTggggTgggggggUUggjKkkkkkkgj.RRRRRRRRRRRRb.jggx",
-	"xgj.VVVVV.pppppppppppppppppppppjkkkkkkkgj.RRRRRRRRRRRRR.jggx",
+	"xgj.VVVVV.qqqgggggggggTgggOUUTgjkkkkkkkgj.cRRRRRRRRRRRR.jggx",
+	"xgj.VVVVV.qqqgTggggTgggggggUUggjKkkkkkkgj.RRRRRRRRRRRRb.jggx",
+	"xgj.VVVVV.qqqppppppppppppppppppjkkkkkkkgj.RRRRRRRRRRRRR.jggx",
 	"xgjgIIIIIIIIIIIILIIIIIIIIIIIgggjkkkkkkkgj.RRRRRRRRRRRRR.jggx",
 	"xgjgIIIIIIIIIIIIIIIIIIIIIIIIgggjvvvvvvvgj.RRRRRRRRRRRRR.jggx",
 	"xgjgIIIIIIIIIIIIIIIIIIIIIIIIgggjYvvvvvvgj.RRRRRRRRRRRRR.jggx",
 	"xgjjjjjjjjjjjjjjgggggggggggggggjvvvvvvvgj.RRRRRR0RRRRRR.jggx",
 	"xggzXgggzggggzgj...............jvvvvvvvgj...............jggx",
-	"xgggqqqqqqqqqggj...............j.......gjjjjjjjjjjjjjjjjjggx",
-	"xgggqqqqqqqqqggj........T......j...?...g........gggggggggggx",
-	"xgggqqqqqqqqqggj...............j.......g........gggg?ggggggx",
+	"xggggggggggggggj...............j.......gjjjjjjjjjjjjjjjjjggx",
+	"xggggggggggggggj........T......j...?...g........gggggggggggx",
+	"xggggggggggggggj...............j.......g........gggg?ggggggx",
 	"xggzgggggggggzgj...............jjjjjjjjjjjjjjjjjjggggggggggx",
 	"xggggggggggggggjHHHHHHHHHHHHH...BBBBBBBBBBBBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHHHHHHHHHH...BBBBBBBBBBBBBBBgjggggggggggx",
-	"xggggggggggggggjHHHHHHH3HHH7H...BBBBBMBBuBBBBBBgjggggggggggx",
+	"xggggggggggggggjHHHHHHH3HHH7H...BBBBBMBBBBBBBBBgjggggggggggx",
 	"xggggggggTgggggjHHHHH.....................BBBBBgjgggTggggggx",
 	"xggggggggggggggjHHHHH.....................BBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHG.....................QBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHH.....................BBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHE.....................BBBBBgjggggggggggx",
-	"xggggTgggggggggjHHHHHHH8HHH9HBBBBBBB$BBBBBBBBBBgjgggggggTggx",
+	"xggggTgggggggggjHHHHHHH8HHH9HBBBBBBB$BBBuBBBBBBgjgggggggTggx",
 	"xggggggggggggggjHHHHHHHHHHHHHBBBBBBBBBBBBBBBBBBgjggggggggggx",
 	"xggggggggggggggjHHHHHHHHHHHHHBBBBBBBBBBBBBBBBBBgjggggggggggx",
 	"xggggggggggggggjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjggggggggggx",
@@ -105,7 +105,7 @@ const LABELS := [
 	["MAIN GATE", 44.5, 0.25], ["START HERE", 33.0, 2.1], ["CANTEEN", 36.5, 37.1], ["MESS", 37.5, 32.6],
 	["COFFEE COVE", 31.5, 16.6], ["COFFEE COVE", 42.0, 17.1], ["SHAPE UP GYM", 23.5, 35.6], ["AUDITORIUM", 48.5, 23.1],
 	["V121", 9.0, 16.4], ["SPORTS", 41.5, 5.0],
-	["THROWBALL", 8.5, 25.2], ["TUCK SHOP", 40.5, 33.1], ["HEALTH CENTRE", 39.0, 35.3], ["PANINI BRIDGE", 3.5, 6.0],
+	["THROWBALL", 11.5, 19.2], ["TUCK SHOP", 40.5, 37.1], ["HEALTH CENTRE", 39.0, 35.3], ["PANINI BRIDGE", 3.5, 6.0],
 	["KIT STALL", 41.5, 9.1], ["MERCH", 20.5, 36.2],
 ]
 const ANNA_LINES := [
@@ -153,6 +153,11 @@ const SHOPS := {
 }
 ## Shop counters set in a building wall (drawn as doors), and the kit stall on the grass.
 const SHOP_DOORS := "uE"
+## Wall tiles where the Admin's circulars are pinned: tile -> Circulars spot.
+const NOTICES := {
+	Vector2i(39, 0): "main_gate", Vector2i(32, 11): "aryabhatta_reception", Vector2i(8, 18): "v121_door",
+	Vector2i(47, 14): "ramanujan_lobby", Vector2i(26, 32): "mph_notice", Vector2i(35, 38): "bhaskara_fridge",
+}
 
 var player: Player
 var hud: Hud
@@ -324,6 +329,8 @@ func _process(delta: float) -> void:
 	var ch := room.at(c)
 	if gang.has(c):
 		_talk(gang[c].id)
+	elif NOTICES.has(c):
+		_read_notice(NOTICES[c])
 	elif ch in BUILDINGS:
 		_open_board(ch)
 	elif ch in SHOPS:
@@ -739,11 +746,23 @@ func _spawn_gang() -> void:
 func _talk(id: String) -> void:
 	busy = true
 	player.input_enabled = false
+	Game.flags["met_" + id] = true
 	var d := DialogueBox.talk(id)
 	Game.main.ui.add_child(d)
 	await d.finished
 	Quests.update()
 	_free()
+
+
+## Opens the circular pinned at a notice spot until the player puts it back.
+func _read_notice(spot: String) -> void:
+	var v := Circulars.open(Circulars.at(spot)[0])
+	if v == null:
+		return
+	busy = true
+	player.input_enabled = false
+	Audio.play("door", 0.0)
+	v.closed.connect(_free)
 
 
 func _journal() -> void:
@@ -1095,6 +1114,15 @@ func _draw() -> void:
 		var ids: Array = BUILDINGS[k].clubs
 		var done := ids.filter(func(i): return Game.cards.has(i)).size()
 		Px.text_c(self, "%d/%d" % [done, ids.size()], c.x * 16 + 8, Px.TOP + c.y * 16 - 9, Px.C.lime if done == ids.size() else Px.C.white)
+	# Circulars pinned to walls: a paper with a red pin, grey once read.
+	for c in NOTICES:
+		var p := Vector2(c.x * 16, Px.TOP + c.y * 16)
+		var no: int = Circulars.get_circular(Circulars.at(NOTICES[c])[0]).no
+		draw_rect(Rect2(p + Vector2(4, 3), Vector2(8, 10)), Px.C.dark)
+		draw_rect(Rect2(p + Vector2(5, 4), Vector2(6, 8)), Px.C.mist if Game.flags.has("read_circular_%d" % no) else Color("efe3c2"))
+		draw_rect(Rect2(p + Vector2(6, 6), Vector2(4, 1)), Px.C.ink)
+		draw_rect(Rect2(p + Vector2(6, 8), Vector2(4, 1)), Px.C.ink)
+		draw_rect(Rect2(p + Vector2(7, 3), Vector2(2, 2)), Px.C.red)
 	_draw_quest_spots()
 
 

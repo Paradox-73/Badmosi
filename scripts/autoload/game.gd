@@ -335,8 +335,9 @@ func heal(pct: float) -> void:
 	stats_changed.emit()
 
 
-func add_bp(n: int) -> void:
-	if n > 0:
+## boost false pays n exactly (the bet); true applies BP perks and the meter.
+func add_bp(n: int, boost := true) -> void:
+	if n > 0 and boost:
 		n = roundi(n * (1.0 + stat("bp")) * Meter.bp_mult())
 	bp = maxi(0, bp + n)
 	stats_changed.emit()
@@ -448,6 +449,8 @@ func _eat(it: Dictionary) -> void:
 	if e.has("buff"):
 		# Betala already went bald at the barber once: for him the cut lasts the whole run.
 		var clubs := 99 if it.name == "BETALA CUT" and character == "betala" else int(e.get("clubs", 1))
+		if it.name == "BETALA CUT":
+			flags["betala_cut"] = true
 		add_buff(e.buff, clubs)
 	if e.get("order", false):
 		truffles_t = ORDER_WAIT

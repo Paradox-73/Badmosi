@@ -127,9 +127,8 @@ func _settle_bet(how: String) -> void:
 		return
 	var pay := Chests.bet_payout(bet, how)
 	if pay > 0:
-		var before := Game.bp
-		Game.add_bp(pay)
-		bet_line = "BET WON: +%d BP" % (Game.bp - before)
+		Game.add_bp(pay, false)
+		bet_line = "BET WON: +%d BP" % pay
 	else:
 		bet_line = "BET LOST: -%d BP" % bet
 	bet = 0

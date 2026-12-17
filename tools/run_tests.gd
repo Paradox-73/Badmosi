@@ -307,6 +307,14 @@ func _process(_d: float) -> bool:
 	# The double-or-nothing bet: only a straight minigame win pays, double the stake.
 	check(Ch.bet_payout(100, "straight") == 200, "a straight win pays double the stake")
 	check(Ch.bet_payout(100, "flipped") == 0 and Ch.bet_payout(250, "lost") == 0, "flipping or failing loses the stake")
+	G.meter = {"good": 100, "helpful": 100, "fun": 100}
+	G.bp = 0
+	G.add_bp(200, false)
+	check(G.bp == 200, "bet winnings are exactly double: BP perks and the meter do not boost them")
+	G.new_run()
+	G.character = "kanav"
+	G.bp = 5000
+	check(G.buy("betala_cut") == "" and G.flags.has("betala_cut"), "buying the Betala cut sets the flag that opens its Codex entry")
 	check(Ch.stakes(99).is_empty() and Ch.stakes(100) == [100] and Ch.stakes(5000) == [100, 250], "only stakes you can cover are offered")
 	# The shop path: press to buy (equips it), press again to take it off or put it on.
 	G.new_run()
