@@ -840,11 +840,26 @@ func _bake() -> ImageTexture:
 	var paving := Px.tile_tex("floor", {"floor": Px.C.grey.lerp(Px.C.sand, 0.45)}).get_image()
 	var track: Color = Px.C.orange.lerp(Px.C.sand, 0.35)
 	var full := Rect2i(0, 0, 16, 16)
+	# Art pack: ground tiles by map character (a list of variants), and objects
+	# such as trees blended on top afterwards. Empty when there is no pack.
+	var tiles := {}
+	for k in Px.pack.get("tiles", {}):
+		tiles[k] = Px.pack.tiles[k].map(func(s): return Px.pack_img(s))
+	var objs: Dictionary = Px.pack.get("objects", {})
 	for y in MAP.size():
 		for x in MAP[y].length():
 			var ch: String = MAP[y][x]
 			var p := Vector2i(x * 16, y * 16)
-			im.blit_rect(grass if ch in "gT?nFfkv5oOUKYzqZS" else (path if ch == "p" else paving), full, p)
+			var base := "g" if ch in "gT?nFfkv5oOUKYzqZSh" else ("p" if ch == "p" else ("j" if ch == "j" else "."))
+			if tiles.has(base):
+				var v: Array = tiles[base]
+				im.blit_rect(v[(x * 7 + y * 13) % v.size()], full, p)
+				if base == "j" or ch in objs:
+					continue
+			else:
+				im.blit_rect(grass if ch in "gT?nFfkv5oOUKYzqZS" else (path if ch == "p" else paving), full, p)
+			if ch in objs:
+				continue
 			var wc := _wall_col(x, y)
 			if ch in WALLS or ch in BUILDINGS or ch in FLAVOUR or ch in "$cW" or ch in SHOP_DOORS:
 				if ch in FACADE:
@@ -938,6 +953,12 @@ func _bake() -> ImageTexture:
 						pass
 					elif ch in BUILDINGS or ch in FLAVOUR:
 						im.blit_rect(Px.tile_tex("door", {"wall": wc}).get_image(), full, p)
+	for y in MAP.size():
+		for x in MAP[y].length():
+			if objs.has(MAP[y][x]):
+				var o: Dictionary = objs[MAP[y][x]]
+				var oi := Px.pack_img(o.spec)
+				im.blend_rect(oi, Rect2i(Vector2i.ZERO, oi.get_size()), Vector2i(x * 16 + int(o.off[0]), y * 16 + int(o.off[1])))
 	_ground(im, _box("f"))
 	_court(im, _box("k"), Color("2f5fae"), false)
 	_court(im, _box("v"), Color("27509a"), true)

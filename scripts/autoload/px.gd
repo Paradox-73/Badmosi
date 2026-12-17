@@ -44,6 +44,11 @@ const FLAME := [
 
 var font: FontFile
 var _cache := {}
+## Optional art pack: res://art/pack.json and the images it names. The folder is
+## kept out of git (some packs may not be re-shared), so on a plain clone this
+## stays empty and every sprite is drawn in code as before.
+var pack := {}
+const PACK := "res://art/pack.json"
 
 # Front-facing chibi body. Keys: k outline, h hair, s skin, e eye, c cloth,
 # d cloth shade, a accent, p pants, b shoes.
@@ -188,6 +193,71 @@ const BADGES := {
 
 func _ready() -> void:
 	font = load("res://assets/fonts/pix5x7.fnt")
+	if FileAccess.file_exists(PACK) and not "--classic-art" in OS.get_cmdline_user_args():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(PACK))
+		if d is Dictionary:
+			pack = d
+
+
+## A region of a pack image, cached. spec is [path, x, y, w, h] (w, h default 16).
+func pack_tex(spec: Array) -> Texture2D:
+	var key := "pack:" + str(spec)
+	if _cache.has(key):
+		return _cache[key]
+	var src: Texture2D = load("res://art/" + spec[0])
+	var t: Texture2D = src
+	if spec.size() >= 3:
+		var at := AtlasTexture.new()
+		at.atlas = src
+		at.region = Rect2(spec[1], spec[2], spec[3] if spec.size() > 3 else 16, spec[4] if spec.size() > 4 else 16)
+		t = at
+	_cache[key] = t
+	return t
+
+
+## The pack image region for spec as an Image, for baking into a bigger image.
+func pack_img(spec: Array) -> Image:
+	var t := pack_tex(spec)
+	var im: Image = (t.atlas.get_image().get_region(t.region) if t is AtlasTexture else t.get_image())
+	im.convert(Image.FORMAT_RGBA8)
+	return im
+
+
+## A look's identity for the pack's character table: its colours and style, not its hat.
+func look_key(look: Dictionary) -> String:
+	return "%s/%s/%s/%s/%s/%s" % [look.get("hair", ""), look.get("skin", ""), look.get("cloth", ""),
+		look.get("accent", ""), look.get("pants", ""), look.get("style", "")]
+
+
+## The pack's 38 x 38 face portrait for a look, or null without a pack.
+func portrait(look: Dictionary) -> Texture2D:
+	var c: Dictionary = pack.get("chars", {})
+	if not c.has("face"):
+		return null
+	var sheet := _sheet(look)
+	return null if sheet == "" else pack_tex([c.get("dir", "") + sheet + c.face])
+
+
+func _sheet(look: Dictionary) -> String:
+	var c: Dictionary = pack.get("chars", {})
+	var k := look_key(look)
+	var sheet: String = c.get("map", {}).get(k, "")
+	var pool: Array = c.get("pool", [])
+	if sheet == "" and not pool.is_empty():
+		sheet = pool[absi(k.hash()) % pool.size()]
+	return sheet
+
+
+## The pack's frame for a look: the sheet the table names, or one picked from
+## the pool by the look's key so a person always gets the same sheet.
+func _pack_char(look: Dictionary, frame: String) -> Texture2D:
+	var c: Dictionary = pack.get("chars", {})
+	var sheet := _sheet(look)
+	if sheet == "":
+		return null
+	var row: int = c.get("rows", {}).get(frame, 0)
+	var size: int = c.get("size", 16)
+	return pack_tex([c.get("dir", "") + sheet + c.get("file", ""), c.get("col", 0) * size, row * size, size, size])
 
 
 func col(name: String) -> Color:
@@ -234,6 +304,10 @@ func char_pal(look: Dictionary) -> Dictionary:
 
 ## A 16 x 16 character frame, or 16 x 20 with a hat.
 func char_tex(look: Dictionary, frame := "idle") -> Texture2D:
+	if pack.has("chars"):
+		var pt := _pack_char(look, frame)
+		if pt:
+			return pt
 	var hat: String = look.get("hat", "none")
 	var key := "char:%s:%s" % [str(look.hash()), frame]
 	if _cache.has(key):
@@ -338,6 +412,8 @@ func tile_tex(kind: String, pal: Dictionary) -> Texture2D:
 
 ## A 12 x 12 item icon from ICONS, or null when the name has none.
 func icon(name: String) -> Texture2D:
+	if pack.get("icons", {}).has(name):
+		return pack_tex(pack.icons[name])
 	if not ICONS.has(name):
 		return null
 	var pal := {"k": C.dark, "w": C.white, "G": C.steel, "M": C.mist, "Y": C.gold, "O": C.orange,
@@ -416,3 +492,7 @@ func bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color, back: Color = C.dar
 	var inner := r.grow(-1)
 	var w := floorf(inner.size.x * clampf(frac, 0.0, 1.0))
 	ci.draw_rect(Rect2(inner.position, Vector2(w, inner.size.y)), fill)
+
+
+func _exit_tree() -> void:
+	_cache.clear()

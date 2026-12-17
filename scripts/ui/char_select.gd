@@ -102,7 +102,11 @@ func _draw() -> void:
 	var pr := Rect2(198, 40, 178, 158)
 	Px.panel(self, pr, Px.C.night, Px.C.gold)
 	var big := Px.char_tex(d.look, "walk1" if int(t * 3.0) % 2 == 0 else "idle")
-	draw_texture_rect(big, Rect2(pr.position + Vector2(6, 6), big.get_size() * 3), false)
+	var face := Px.portrait(d.look)
+	if face:
+		draw_texture(face, pr.position + Vector2(11, 11))
+	else:
+		draw_texture_rect(big, Rect2(pr.position + Vector2(6, 6), big.get_size() * 3), false)
 	Px.text(self, d.name, pr.position + Vector2(60, 8), Px.C.white, 16)
 	_wrap(d.tag, pr.position + Vector2(60, 28), 19, Px.C.mist)
 	var y := pr.position.y + 62

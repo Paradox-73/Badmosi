@@ -498,6 +498,19 @@ func play_music(name: String) -> void:
 	if song_def(name).is_empty():
 		stop_music()
 		return
+	var track: String = Px.pack.get("music", {}).get(name, "")
+	if track != "":   # a recorded track from the art pack replaces the composed song
+		if not _songs.has(name):
+			var st: AudioStream = load("res://art/" + track)
+			if "loop" in st:
+				st.loop = true
+			_songs[name] = st
+		music_name = name
+		music.stream = _songs[name]
+		music.pitch_scale = 1.0
+		music.play()
+		_start_layers("")
+		return
 	if not _songs.has(name):
 		_songs[name] = _render_song(name)
 	music_name = name
@@ -527,7 +540,7 @@ var _done_lock := Mutex.new()
 ## Like play_music, but renders a new song on a worker thread first, so
 ## browsing the roster never stalls a frame. The old song plays meanwhile.
 func play_music_soon(name: String) -> void:
-	if _songs.has(name) or not OS.has_feature("threads"):
+	if _songs.has(name) or not OS.has_feature("threads") or Px.pack.get("music", {}).has(name):
 		play_music(name)
 		return
 	_want = name
@@ -629,3 +642,11 @@ func song_time() -> float:
 
 func beat_len() -> float:
 	return 60.0 / music_bpm
+
+
+## Lets go of recorded art-pack tracks at shutdown. shortcut: Godot may still report the
+## last playing track "still in use at exit" (the audio thread frees it late); harmless.
+func _exit_tree() -> void:
+	music.stop()
+	music.stream = null
+	_songs.clear()

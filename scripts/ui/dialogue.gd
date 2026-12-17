@@ -161,9 +161,13 @@ func _draw() -> void:
 	Px.panel(self, r, Px.C.ink, Px.C.mist)
 	var tx := 16.0
 	var tex: Texture2D = pg.get("tex")
+	var face: Texture2D = Px.portrait(pg.look) if tex == null and pg.has("look") else null
 	if tex == null and pg.has("look"):
 		tex = Px.char_tex(pg.look, "idle")
-	if tex:
+	if face:   # art pack portrait, trimmed to the 34 px frame
+		draw_texture_rect_region(face, Rect2(14, Px.H - 46, 34, 34), Rect2(2, 2, 34, 34))
+		tx = 54.0
+	elif tex:
 		var pr := Rect2(14, Px.H - 46, 34, 34)
 		draw_rect(pr, Px.C.night)
 		var s := 2 if tex.get_height() <= 20 else 1

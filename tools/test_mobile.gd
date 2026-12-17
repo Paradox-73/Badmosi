@@ -151,6 +151,20 @@ func _process(_d: float) -> bool:
 
 
 func _static_checks(G) -> void:
+	# Art pack (only when res://art/pack.json exists): every file it names is there.
+	var pk: Dictionary = root.get_node("Px").pack
+	if not pk.is_empty():
+		var c: Dictionary = pk.get("chars", {})
+		for sheet in c.get("map", {}).values() + c.get("pool", []):
+			check(ResourceLoader.exists("res://art/" + c.dir + sheet + c.file), "art sheet " + sheet)
+			check(ResourceLoader.exists("res://art/" + c.dir + sheet + c.get("face", c.file)), "art face " + sheet)
+		for k in pk.get("tiles", {}):
+			for spec in pk.tiles[k]:
+				check(ResourceLoader.exists("res://art/" + spec[0]), "art tile " + k)
+		for k in pk.get("objects", {}):
+			check(ResourceLoader.exists("res://art/" + pk.objects[k].spec[0]), "art object " + k)
+		for k in pk.get("music", {}):
+			check(ResourceLoader.exists("res://art/" + pk.music[k]), "art music " + k)
 	# Button sizes on a 844 x 390 CSS phone at 3 window pixels per CSS pixel.
 	var u: float = TC.unit_for(Vector2(2532, 1170), 3.0)
 	for id in TC.BUTTONS:

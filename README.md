@@ -233,6 +233,10 @@ Arguments after `--` open a screen directly, for testing and frame captures: `--
 godot --path . --write-movie out/frames.png --fixed-fps 30 --quit-after 200 -- --screen=club --club=impulse --autoplay
 ```
 
+## Art pack (optional)
+
+Put a `pack.json` and its images in `art/` and the game uses them instead of the code-drawn art: character sprite sheets and face portraits, campus ground tiles and trees, and recorded music. `art/` is listed in `.gitignore`, because some packs may not be re-shared; a plain clone draws everything in code. Run with `-- --classic-art` to ignore the pack. `tools/art_looks.gd` prints the key of every roster and club look for the `chars.map` table, and `tools/test_mobile.gd` checks that every file the pack names exists.
+
 ## Pixel rules
 
 - The game renders into a 384 x 216 viewport that is scaled up by whole numbers only, so every game pixel is a sharp square block: 4 x 4 in the default window, 5 x 5 at 1080p.
