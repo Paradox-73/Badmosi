@@ -44,11 +44,11 @@ const FLAME := [
 
 var font: FontFile
 var _cache := {}
-## Optional art pack: res://art/pack.json and the images it names. The folder is
-## kept out of git (some packs may not be re-shared), so on a plain clone this
-## stays empty and every sprite is drawn in code as before.
+## The art pack: pack.json and the images it names, under the pack's "root". The
+## college cast in assets/college/ is the team's own art. Run with --classic-art
+## to draw every sprite in code as before.
 var pack := {}
-const PACK := "res://art/pack.json"
+const PACK := "res://assets/college/pack.json"
 
 # Front-facing chibi body. Keys: k outline, h hair, s skin, e eye, c cloth,
 # d cloth shade, a accent, p pants, b shoes.
@@ -204,7 +204,7 @@ func pack_tex(spec: Array) -> Texture2D:
 	var key := "pack:" + str(spec)
 	if _cache.has(key):
 		return _cache[key]
-	var src: Texture2D = load("res://art/" + spec[0])
+	var src: Texture2D = load(pack.get("root", "res://art/") + spec[0])
 	var t: Texture2D = src
 	if spec.size() >= 3:
 		var at := AtlasTexture.new()
@@ -257,7 +257,31 @@ func _pack_char(look: Dictionary, frame: String) -> Texture2D:
 		return null
 	var row: int = c.get("rows", {}).get(frame, 0)
 	var size: int = c.get("size", 16)
-	return pack_tex([c.get("dir", "") + sheet + c.get("file", ""), c.get("col", 0) * size, row * size, size, size])
+	var fh: int = c.get("h", size)
+	var spec := [c.get("dir", "") + sheet + c.get("file", ""), c.get("col", 0) * size, row * fh, size, fh]
+	var hat: String = look.get("hat", "none")
+	if hat == "none" or not HATS.has(hat):
+		return pack_tex(spec)
+	# A hat from the shop or a uniform cap: the code-drawn hat rows set on the top of the sprite's head.
+	var key := "packhat:%s:%s:%s" % [str(spec), hat, str(look.hash())]
+	if not _cache.has(key):
+		var body := pack_img(spec)
+		var top := 0   # the first row with 3+ pixels: the hair mass, not a 1 px tip above it
+		while top < body.get_height() - 1:
+			var n := 0
+			for x in body.get_width():
+				n += 1 if body.get_pixel(x, top).a > 0.5 else 0
+			if n >= 3:
+				break
+			top += 1
+		top += 1   # sit the hat a pixel into the hair
+		var cap := img(HATS[hat], char_pal(look))
+		var lift := maxi(0, cap.get_height() - 1 - top)   # grow the frame upward when the hat would stick out
+		var out := Image.create_empty(size, fh + lift, false, Image.FORMAT_RGBA8)
+		out.blit_rect(body, Rect2i(0, 0, size, fh), Vector2i(0, lift))
+		out.blend_rect(cap, Rect2i(Vector2i.ZERO, cap.get_size()), Vector2i(0, top + lift - cap.get_height() + 1))
+		_cache[key] = ImageTexture.create_from_image(out)
+	return _cache[key]
 
 
 func col(name: String) -> Color:

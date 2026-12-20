@@ -233,9 +233,11 @@ Arguments after `--` open a screen directly, for testing and frame captures: `--
 godot --path . --write-movie out/frames.png --fixed-fps 30 --quit-after 200 -- --screen=club --club=impulse --autoplay
 ```
 
-## Art pack (optional)
+## The college cast
 
-Put a `pack.json` and its images in `art/` and the game uses them instead of the code-drawn art: character sprite sheets and face portraits, campus ground tiles and trees, and recorded music. `art/` is listed in `.gitignore`, because some packs may not be re-shared; a plain clone draws everything in code. Run with `-- --classic-art` to ignore the pack. `tools/art_looks.gd` prints the key of every roster and club look for the `chars.map` table, and `tools/test_mobile.gd` checks that every file the pack names exists.
+Every character is an IIIT-B student or campus staff member: tees, hoodies, jeans and white sneakers, with one thing of their own (an ID card on a lanyard, a backpack, headphones, glasses, a club hoodie). Club members carry their club: a guitar for Symphony, a camera for Chhayachitra and Film Div, jerseys for the sports clubs, blazers for the SAC and the Admin. The riders, the guards, Anna at the canteen, the barber and the coach wear their work clothes.
+
+The sprites are 16 x 24, drawn front-on, with idle and two walk frames, and each person has a 38 x 38 portrait for dialogue. They live in `assets/college/`: one folder per look and `pack.json`, which names the sheet for each look's colours and hair (`tools/art_looks.gd` prints every key). Outfits from the merch counter have their own sheets for every gang member, and hats are drawn on top of the sprite. Run with `-- --classic-art` to draw the old code-drawn sprites instead; `tools/test_mobile.gd` checks that every file `pack.json` names exists.
 
 ## Pixel rules
 

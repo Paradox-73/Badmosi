@@ -151,13 +151,13 @@ func _process(_d: float) -> bool:
 
 
 func _static_checks(G) -> void:
-	# Art pack (only when res://art/pack.json exists): every file it names is there.
+	# Art pack (unless --classic-art): every file it names is there.
 	var pk: Dictionary = root.get_node("Px").pack
 	if not pk.is_empty():
 		var c: Dictionary = pk.get("chars", {})
 		for sheet in c.get("map", {}).values() + c.get("pool", []):
-			check(ResourceLoader.exists("res://art/" + c.dir + sheet + c.file), "art sheet " + sheet)
-			check(ResourceLoader.exists("res://art/" + c.dir + sheet + c.get("face", c.file)), "art face " + sheet)
+			check(ResourceLoader.exists(pk.get("root", "res://art/") + c.dir + sheet + c.file), "art sheet " + sheet)
+			check(ResourceLoader.exists(pk.get("root", "res://art/") + c.dir + sheet + c.get("face", c.file)), "art face " + sheet)
 		for k in pk.get("tiles", {}):
 			for spec in pk.tiles[k]:
 				check(ResourceLoader.exists("res://art/" + spec[0]), "art tile " + k)
