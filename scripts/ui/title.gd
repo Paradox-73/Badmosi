@@ -80,6 +80,34 @@ static func draw_skyline(ci: CanvasItem, t: float, base_y := 150) -> void:
 		ci.draw_rect(Rect2(186 + (i - 1) * 3, base_y - 6 + int(t * 6.0 + i) % 4, 1, 2), Px.C.white)
 
 
+## The batch photo: the gang in three rows on the Aryabhatta steps, the way
+## every IIIT-B batch takes its group photo, with Chhayachitra behind the camera.
+## Every few seconds the photographer counts down and the flash goes off.
+const PHOTO_EVERY := 6.0
+const ROWS := [8, 7, 7]            # back, middle, front
+const ROW_FEET := [151, 165, 179]  # each row a step lower and nearer
+const SPACING := 18
+
+
+func _photo_order() -> Array:
+	# The character you last played stands front and centre.
+	var ids: Array = Roster.ORDER.duplicate()
+	if Game.character in ids:
+		ids.erase(Game.character)
+		ids.insert(ROWS[0] + ROWS[1] + ROWS[2] / 2, Game.character)
+	return ids
+
+
+func _draw_steps(cx: float) -> void:
+	# Three stone steps, each a light tread over a darker riser.
+	var stone := Color("b9b4a8").darkened(0.45)
+	for r in 3:
+		var w: int = ROWS[0] * SPACING + 24 + r * 16
+		var y: int = ROW_FEET[r] - 2
+		draw_rect(Rect2(cx - w / 2.0, y, w, 3), stone.lightened(0.18))
+		draw_rect(Rect2(cx - w / 2.0, y + 3, w, 11 if r < 2 else 6), stone.darkened(0.25 if r < 2 else 0.35))
+
+
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, Px.W, Px.H), Px.C.ink)
 	for i in stars.size():
@@ -87,16 +115,47 @@ func _draw() -> void:
 		if (i + int(t * 3.0)) % 7 != 0:
 			draw_rect(Rect2(s, Vector2.ONE), Px.C.mist if i % 3 else Px.C.gold)
 	draw_skyline(self, t)
-	# Logo with a glitch offset.
 	var gl := 1 if int(t * 5.0) % 9 == 0 else 0
 	Px.text_c(self, "BADMOSI", Px.W / 2.0 + gl * 2, 24, Px.C.red, 48)
 	Px.text_c(self, "BADMOSI", Px.W / 2.0 - gl, 22, Px.C.gold, 48)
-	# The whole gang on the lawn, bobbing out of step.
-	for i in Roster.ORDER.size():
-		var look: Dictionary = Roster.get_char(Roster.ORDER[i]).look
-		var bob := int(t * 3.0 + i * 0.7) % 2
-		var tex := Px.char_tex(look, "walk1" if bob == 0 else "idle")
-		draw_texture(tex, Vector2(8 + i * (Px.W - 24.0) / Roster.ORDER.size(), 150 - tex.get_height() - bob))
+	var cx := Px.W / 2.0 - 20
+	_draw_steps(cx)
+	# Where we are in the photo cycle: 0..PHOTO_EVERY, the flash at the end.
+	var ph := fmod(t, PHOTO_EVERY)
+	var shot := int(t / PHOTO_EVERY)
+	var posing := ph > PHOTO_EVERY - 1.2 or (ph < 0.5 and shot > 0)
+	var goof := (shot * 7 + 3) % Roster.ORDER.size()   # one person jumps in each photo
+	var ids := _photo_order()
+	var i := 0
+	for r in 3:
+		var n: int = ROWS[r]
+		var x0 := cx - (n - 1) * SPACING / 2.0
+		for k in n:
+			if i >= ids.size():
+				break
+			var look: Dictionary = Roster.get_char(ids[i]).look
+			var bob := 0 if posing else int(t * 2.0 + i * 0.7) % 2
+			var tex := Px.char_tex(look, "walk1" if posing or bob == 1 else "idle")
+			var lift := 3 if posing and i == goof and ph < 0.5 else 0
+			var x := roundi(x0 + k * SPACING) - tex.get_width() / 2
+			draw_texture(tex, Vector2(x, ROW_FEET[r] - tex.get_height() - lift))
+			i += 1
+	# The photographer: Chhayachitra, camera on a tripod, front right.
+	var pg := Px.char_tex(Clubs.get_club("chhaya").look, "idle")
+	var px := Px.W - 62
+	draw_rect(Rect2(px - 14, 172, 1, 18), Px.C.slate)
+	draw_rect(Rect2(px - 18, 189, 9, 1), Px.C.slate)
+	draw_rect(Rect2(px - 18, 166, 8, 6), Px.C.dark)
+	draw_rect(Rect2(px - 21, 168, 3, 2), Px.C.steel)
+	draw_texture(pg, Vector2(px - 6, 190 - pg.get_height()))
+	if ph > PHOTO_EVERY - 3.0 and ph < PHOTO_EVERY - 0.3:
+		var say: String = ["3...", "2...", "1... SAY BADMOSI!"][clampi(int(ph - (PHOTO_EVERY - 3.0)), 0, 2)]
+		Px.text(self, say, Vector2(px - 30 - Px.text_w(say) / 2, 156), Px.C.white)
+	if ph < 0.25 and shot > 0:
+		if Game.opts.reduce_flash:
+			draw_rect(Rect2(px - 22, 166, 5, 5), Px.C.white)   # just the bulb
+		else:
+			draw_rect(Rect2(0, 0, Px.W, Px.H), Color(1, 1, 1, 0.55 * (1.0 - ph / 0.25)))
 	if int(t * 2.0) % 2 == 0:
-		Px.text_c(self, "PRESS ANY KEY TO START", Px.W / 2.0, 166, Px.C.white)
-	Px.text_c(self, "CONTAINS FLASHING LIGHTS. SEE OPTIONS.", Px.W / 2.0, 186, Px.C.steel)
+		Px.text_c(self, "PRESS ANY KEY TO START", Px.W / 2.0, 194, Px.C.white)
+	Px.text_c(self, "CONTAINS FLASHING LIGHTS. SEE OPTIONS.", Px.W / 2.0, 205, Px.C.steel)
